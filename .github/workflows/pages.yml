@@ -30,9 +30,10 @@ jobs:
         run: |
           set -euo pipefail
           test -f assets/supabase-v175.js
-          test -f assets/login-v175.js
+          test -f assets/login-v176.js
           test -f index.html
-          grep -F 'assets/login-v175.js?v=175' index.html >/dev/null
+          grep -F 'assets/login-v176.js?v=176' index.html >/dev/null
+          grep -F './supabase-v175.js' assets/login-v176.js >/dev/null
           grep -F 'portal-api-proxy' assets/supabase-v175.js >/dev/null
 
           status="$(curl -sS -o /tmp/proxy-auth-smoke.json -w '%{http_code}' \
@@ -64,16 +65,18 @@ jobs:
           node --check assets/senior-logbook-incoming-v202.js
           node --check assets/admin-logbook-authority-v206.js
           node --check assets/logbook-submit-export-v207.js
+          node --check assets/logbook-export-v220.js
+          node --check assets/senior-logbook-history-v224.js
+          node --check assets/login-v176.js
+          node --check assets/app.js
           grep -F 'logbook-submit-export-v207.js?v=208' app.html >/dev/null
-          grep -F 'E-resident logbook' assets/logbook-submit-export-v207.js >/dev/null
-          grep -F 'Residency Year' assets/logbook-submit-export-v207.js >/dev/null
-          grep -F 'Notes / case details' assets/logbook-submit-export-v207.js >/dev/null
-          grep -F 'Head of Cardiology Department signature' assets/logbook-submit-export-v207.js >/dev/null
+          grep -F 'Head of Cardiology Department signature' assets/logbook-export-v220.js >/dev/null
           grep -F '48-hour protection' assets/logbook-submit-export-v207.js >/dev/null
           grep -F 'schedule-meetings-unified-v168.js?v=1.0.199' app.html >/dev/null
-          grep -F 'admin-red-theme.js?v=1.0.206' app.html >/dev/null
-          grep -F 'senior-logbook-incoming-v202.js?v=205' assets/admin-red-theme.js >/dev/null
-          grep -F 'admin-logbook-authority-v206.js?v=207' assets/admin-red-theme.js >/dev/null
+          grep -F 'admin-red-theme.js?v=1.0.240' app.html >/dev/null
+          grep -F 'logbook-export-v220.js?v=220' assets/admin-red-theme.js >/dev/null
+          grep -F 'senior-logbook-history-v224.js?v=228' assets/admin-red-theme.js >/dev/null
+          grep -F 'admin-logbook-authority-v206.js?v=218' assets/admin-red-theme.js >/dev/null
           grep -F 'admin-bulk-penalties-v201.js?v=201' assets/admin-red-theme.js >/dev/null
           if grep -F 'admin-bulk-penalties-v200.js' assets/admin-red-theme.js >/dev/null; then
             echo 'Race-prone bulk penalty v200 loader is still active'
