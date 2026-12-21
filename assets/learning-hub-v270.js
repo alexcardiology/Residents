@@ -5,6 +5,8 @@
 //   • inside a year: its chapters (expand a chapter to see, add, edit, hide or
 //     delete its knowledge points and skills in place) and that year's
 //     minimum case requirements (edit the numbers in place),
+//   • chapters themselves can be created, edited, hidden and deleted
+//     (owner-only RPCs in sql/v270-chapter-editing.sql),
 //   • one search box across every chapter, item and intervention,
 //   • shortcuts to the other learning tools (assessment windows, progress…).
 // Layered on assets/app.js: the chapter detail page (#curriculum:<id>), the
@@ -260,7 +262,12 @@ function chapterBlock(view) {
           ${c.description ? `<small>${mark(c.description, state.query)}</small>` : ""}</span>
       </button>
       <span class="lh-pills"><span class="lh-pill k" title="Active knowledge points">${ICON.brain}${view.activeK}</span><span class="lh-pill s" title="Active skills">${ICON.hand}${view.activeS}</span></span>
-      <button type="button" class="lh-icon" data-curriculum-chapter="${c.id}" title="Open full chapter editor (AI from guideline, reset)" aria-label="Open full chapter editor">${ICON.open}</button>
+      <span class="lh-ch-actions">
+        <button type="button" class="lh-icon" data-lh-chapter-edit="${c.id}" title="Edit chapter (name, description, years, order)" aria-label="Edit chapter">${ICON.edit}</button>
+        <button type="button" class="lh-icon" data-lh-chapter-active="${c.id}" title="${c.is_active ? "Hide chapter from residents" : "Show chapter to residents"}" aria-label="${c.is_active ? "Hide chapter" : "Show chapter"}">${c.is_active ? ICON.eye : ICON.eyeOff}</button>
+        <button type="button" class="lh-icon danger" data-lh-chapter-delete="${c.id}" title="Delete chapter" aria-label="Delete chapter">${ICON.trash}</button>
+        <button type="button" class="lh-icon" data-curriculum-chapter="${c.id}" title="Open full chapter page (AI from guideline, reset)" aria-label="Open full chapter page">${ICON.open}</button>
+      </span>
     </div>
     ${open ? `<div class="lh-ch-body ${cols.length === 1 ? "single" : ""}">${cols.map((k) => itemColumn(k, view)).join("")}</div>` : ""}
   </article>`;
@@ -312,7 +319,7 @@ function yearBlock(year, views) {
       <div class="lh-tabs" role="tablist">
         <button type="button" role="tab" class="${tab === "chapters" ? "active" : ""}" data-lh-tab="${year}~chapters">${ICON.book}Chapters<span>${q ? shown.length : inYear.length}</span></button>
         <button type="button" role="tab" class="${tab === "min" ? "active" : ""}" data-lh-tab="${year}~min">${ICON.target}Minimum requirements<span>${mins}</span></button>
-        ${tab === "chapters" && shown.length ? `<span class="lh-tabs-tools"><button type="button" class="lh-link" data-lh-chapters-all="${year}~open">Expand all</button><button type="button" class="lh-link" data-lh-chapters-all="${year}~close">Collapse</button></span>` : ""}
+        ${tab === "chapters" ? `<span class="lh-tabs-tools">${shown.length ? `<button type="button" class="lh-link" data-lh-chapters-all="${year}~open">Expand all</button><button type="button" class="lh-link" data-lh-chapters-all="${year}~close">Collapse</button>` : ""}<button type="button" class="lh-add" data-lh-chapter-new="${year}">${ICON.plus}<span>New chapter</span></button></span>` : ""}
       </div>
       ${tab === "min" ? minimumsPanel(year) : shown.length ? `<div class="lh-chapters">${shown.map(chapterBlock).join("")}</div>` : `<p class="lh-empty">${q ? "No chapters match the search in this year." : "No chapters are assigned to this year."}</p>`}
     </div>` : ""}
@@ -393,16 +400,7 @@ function openEditor(kind, chapterId, item) {
   const { knowledge, skills } = itemsOf(Number(chapterId));
   const list = kind === "skill" ? skills : knowledge;
   const nextOrder = list.reduce((m, i) => Math.max(m, Number(i.sort_order) || 0), 0) + 1;
-  let dialog = document.querySelector("#lhDialog");
-  if (!dialog) {
-    dialog = document.createElement("dialog");
-    dialog.id = "lhDialog";
-    dialog.className = "lh-dialog";
-    document.body.append(dialog);
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog || event.target.closest("[data-lh-close]")) dialog.close();
-    });
-  }
+  const dialog = ensureDialog();
   dialog.innerHTML = `<form id="lhItemForm" method="dialog">
     <header><div><small>${esc(chapter?.title || "Chapter")}</small><h3>${item ? "Edit" : "Add"} ${kind === "skill" ? "skill" : "knowledge point"}</h3></div><button type="button" class="lh-icon" data-lh-close aria-label="Close">×</button></header>
     <label>Title<input name="title" maxlength="180" required value="${esc(item?.title || "")}"></label>
@@ -448,6 +446,120 @@ async function saveEditor(form) {
     alert(`Could not save: ${error?.message || error}`);
   } finally {
     if (button.isConnected) button.disabled = false;
+  }
+}
+
+/* ------------------------------------------------------------------ chapter editor */
+
+function ensureDialog() {
+  let dialog = document.querySelector("#lhDialog");
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "lhDialog";
+    dialog.className = "lh-dialog";
+    document.body.append(dialog);
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog || event.target.closest("[data-lh-close]")) dialog.close();
+    });
+  }
+  return dialog;
+}
+
+function openChapterEditor(chapter, year) {
+  const d = state.data;
+  const from = chapter?.year_from || Number(year) || 1;
+  const to = chapter?.year_to || from;
+  const nextOrder = d.chapters.reduce((m, c) => Math.max(m, Number(c.sort_order) || 0), 0) + 1;
+  const yearOptions = (sel) => YEARS.map((y) => `<option value="${y}" ${y === sel ? "selected" : ""}>Year ${y}</option>`).join("");
+  const dialog = ensureDialog();
+  dialog.innerHTML = `<form id="lhChapterForm" method="dialog">
+    <header><div><small>Chapter</small><h3>${chapter ? "Edit chapter" : "New chapter"}</h3></div><button type="button" class="lh-icon" data-lh-close aria-label="Close">×</button></header>
+    <label>Chapter name<input name="title" maxlength="180" required value="${esc(chapter?.title || "")}"></label>
+    <label>Description<textarea name="description" maxlength="2000" rows="3">${esc(chapter?.description || "")}</textarea></label>
+    <div class="lh-form-row three">
+      <label>From<select name="year_from">${yearOptions(from)}</select></label>
+      <label>To<select name="year_to">${yearOptions(to)}</select></label>
+      <label>Display order<input name="sort_order" type="number" min="0" step="1" value="${esc(chapter?.sort_order ?? nextOrder)}"></label>
+    </div>
+    <label class="lh-check"><input type="checkbox" name="is_active" ${chapter?.is_active === false ? "" : "checked"}> Visible to residents</label>
+    <p class="lh-form-note">Residents see a chapter from its first year onwards. A chapter that spans several years appears under each of them here.</p>
+    <input type="hidden" name="chapter_id" value="${esc(chapter?.id || "")}">
+    <footer><span></span><button type="button" class="btn secondary" data-lh-close>Cancel</button><button type="submit" class="btn">${chapter ? "Save chapter" : "Create chapter"}</button></footer>
+  </form>`;
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector('[name="title"]')?.focus();
+}
+
+async function reloadChapters() {
+  const rows = unwrap(await sb.rpc("owner_get_curriculum_overview_v1082")) || [];
+  state.data.chapters = rows.map((c) => ({ ...c, id: Number(c.id), year_from: Number(c.year_from) || 1, year_to: Number(c.year_to) || Number(c.year_from) || 1 }));
+}
+
+async function saveChapter(form) {
+  const data = new FormData(form);
+  const id = data.get("chapter_id") ? Number(data.get("chapter_id")) : null;
+  let from = Number(data.get("year_from")) || 1;
+  let to = Number(data.get("year_to")) || from;
+  if (to < from) [from, to] = [to, from];
+  const button = form.querySelector('button[type="submit"]');
+  button.disabled = true;
+  try {
+    const saved = unwrap(await sb.rpc("owner_save_chapter_v270", {
+      p_id: id,
+      p_title: String(data.get("title") || "").trim(),
+      p_description: String(data.get("description") || "").trim() || null,
+      p_year_from: from,
+      p_year_to: to,
+      p_sort_order: data.get("sort_order") === "" ? null : Number(data.get("sort_order")),
+      p_is_active: data.get("is_active") === "on",
+    }));
+    await reloadChapters();
+    const newId = Number(saved?.id || id);
+    if (newId) state.open.chapters.add(newId);
+    state.open.years.add(from);
+    state.open.tabs[from] = "chapters";
+    saveOpen();
+    paint();
+    form.closest("dialog")?.close();
+    toast(id ? "Chapter saved" : "Chapter created · add its knowledge points and skills");
+  } catch (error) {
+    alert(`Could not save the chapter: ${error?.message || error}`);
+  } finally {
+    if (button.isConnected) button.disabled = false;
+  }
+}
+
+async function toggleChapter(id) {
+  const c = state.data.chapters.find((ch) => ch.id === Number(id));
+  if (!c) return;
+  try {
+    unwrap(await sb.rpc("owner_save_chapter_v270", { p_id: c.id, p_title: c.title, p_description: c.description || null, p_year_from: c.year_from, p_year_to: c.year_to, p_sort_order: Number(c.sort_order) || 0, p_is_active: !c.is_active }));
+    c.is_active = !c.is_active;
+    paint();
+    toast(c.is_active ? "Chapter visible to residents" : "Chapter hidden from residents");
+  } catch (error) {
+    alert(`Could not update the chapter: ${error?.message || error}`);
+  }
+}
+
+async function deleteChapter(id) {
+  const c = state.data.chapters.find((ch) => ch.id === Number(id));
+  if (!c) return;
+  const { knowledge, skills } = itemsOf(c.id);
+  const msg = `Delete the chapter "${c.title}" with its ${plural(knowledge.length, "knowledge point")} and ${plural(skills.length, "skill")}?\n\nIf residents already have progress, logs, reviews or assessments linked to it, the chapter is hidden instead so their history is kept.`;
+  if (!confirm(msg)) return;
+  try {
+    const result = unwrap(await sb.rpc("owner_delete_chapter_v270", { p_id: c.id }));
+    await reloadChapters();
+    if (result === "deleted") {
+      state.data.knowledge = state.data.knowledge.filter((i) => Number(i.chapter_id) !== c.id);
+      state.data.skills = state.data.skills.filter((i) => Number(i.chapter_id) !== c.id);
+      state.open.chapters.delete(c.id);
+    }
+    paint();
+    toast(result === "deleted" ? "Chapter deleted" : "Chapter hidden · resident history kept");
+  } catch (error) {
+    alert(`Could not delete the chapter: ${error?.message || error}`);
   }
 }
 
@@ -551,7 +663,22 @@ document.addEventListener("click", (event) => {
     void deleteItem(ds.lhDelete);
   } else if (ds.lhSaveMin) {
     void saveMinimums(Number(ds.lhSaveMin), btn);
+  } else if (ds.lhChapterEdit) {
+    const c = state.data.chapters.find((ch) => ch.id === Number(ds.lhChapterEdit));
+    if (c) openChapterEditor(c);
+  } else if (ds.lhChapterActive) {
+    void toggleChapter(ds.lhChapterActive);
+  } else if (ds.lhChapterDelete) {
+    void deleteChapter(ds.lhChapterDelete);
   }
+});
+
+// "New chapter" buttons (one per year, on the Chapters tab).
+document.addEventListener("click", (event) => {
+  const btn = event.target instanceof Element ? event.target.closest("[data-lh-chapter-new]") : null;
+  if (!btn || !state.data || !state.root?.isConnected) return;
+  event.preventDefault();
+  openChapterEditor(null, Number(btn.dataset.lhChapterNew) || 1);
 });
 
 let searchTimer = null;
@@ -590,10 +717,10 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("submit", (event) => {
   const form = event.target;
-  if (!(form instanceof HTMLFormElement) || form.id !== "lhItemForm") return;
+  if (!(form instanceof HTMLFormElement) || (form.id !== "lhItemForm" && form.id !== "lhChapterForm")) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  void saveEditor(form);
+  void (form.id === "lhChapterForm" ? saveChapter(form) : saveEditor(form));
 }, true);
 
 /* ------------------------------------------------------------------ takeover */

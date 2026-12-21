@@ -108,6 +108,11 @@
 .lh-chapter.open .lh-ch-title small { white-space: normal; }
 .lh-span { margin-left: 8px; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; background: var(--lh-a2); color: var(--lh-a); vertical-align: 2px; }
 .lh-pills { display: inline-flex; gap: 6px; flex: none; }
+.lh-ch-actions { display: inline-flex; gap: 0; flex: none; }
+.lh-ch-actions .lh-icon:not([data-curriculum-chapter]) { opacity: .35; transition: opacity .12s; }
+.lh-ch-head:hover .lh-ch-actions .lh-icon, .lh-ch-actions .lh-icon:focus-visible { opacity: 1; }
+@media (hover: none) { .lh-ch-actions .lh-icon { opacity: 1 !important; } }
+.lh-tabs-tools .lh-add { margin-left: 6px; }
 .lh-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; font-size: 12.5px; font-weight: 700; }
 .lh-pill.k { background: #eef3fb; color: #24518c; }
 .lh-pill.s { background: #eef8f2; color: #17714e; }
@@ -188,6 +193,8 @@ mark { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; 
 .lh-dialog input:not([type="checkbox"]), .lh-dialog textarea, .lh-dialog select { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; font-weight: 400; }
 .lh-dialog textarea { resize: vertical; }
 .lh-form-row { display: grid; grid-template-columns: 140px 1fr; gap: 12px; }
+.lh-form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+.lh-form-note { margin: -4px 0 0; font-size: 12px; color: var(--muted, #65758b); }
 .lh-dialog footer { display: flex; align-items: center; gap: 8px; padding-top: 4px; }
 .lh-dialog footer > span { flex: 1; }
 
@@ -206,7 +213,7 @@ mark { background: #fff1a8; color: inherit; border-radius: 3px; padding: 0 1px; 
   .lh-ch-body { padding: 4px 6px 8px; }
   .lh-form-row { grid-template-columns: 1fr; }
   .lh-tabs > button { padding: 8px 6px; font-size: 13px; }
-  .lh-tabs-tools { display: none; }
+  .lh-tabs-tools .lh-link { display: none; }
   .lh-toolbar { position: static; }
   .lh-tabs { overflow-x: auto; }
 }
