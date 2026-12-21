@@ -1,0 +1,488 @@
+/* =========================================================
+   Sidebar v250: calm, flat navigation with a sliding active
+   marker, an icon rail mode and honest "new" badges.
+   Loaded last so it wins over the earlier sidebar layers.
+========================================================= */
+
+:root {
+  --sb-bg: #0e1a27;
+  --sb-surface: rgba(255, 255, 255, .045);
+  --sb-line: rgba(255, 255, 255, .08);
+  --sb-text: #a7b4c3;
+  --sb-text-strong: #f4f7fa;
+  --sb-muted: #6f8194;
+  --sb-accent: #e5484d;
+  --sb-active: rgba(255, 255, 255, .075);
+  --sb-hover: rgba(255, 255, 255, .04);
+  --sb-badge: #f5a524;
+  --sb-badge-ink: #241703;
+  --sb-ease: cubic-bezier(.22, .8, .24, 1);
+  --sb-width: 264px;
+  --sb-rail: 72px;
+}
+
+html.admin-red-theme {
+  --sb-bg: #1b1216;
+  --sb-surface: rgba(255, 255, 255, .045);
+  --sb-text: #c2b3b8;
+  --sb-muted: #8a7479;
+}
+
+/* ---------- frame ---------- */
+@media (min-width: 851px) {
+  html.sb-ready .shell {
+    grid-template-columns: var(--sb-width) minmax(0, 1fr);
+    transition: grid-template-columns .3s var(--sb-ease);
+  }
+  html.sb-ready.sb-collapsed .shell {
+    grid-template-columns: var(--sb-rail) minmax(0, 1fr);
+  }
+}
+
+html .shell > aside.sb-v250 {
+  position: sticky;
+  padding: 18px 12px 14px !important;
+  background: var(--sb-bg) !important;
+  box-shadow: inset -1px 0 0 var(--sb-line) !important;
+  color: var(--sb-text) !important;
+  font-feature-settings: "cv11", "ss01";
+  overflow: hidden;
+}
+
+/* ---------- brand ---------- */
+html .shell > aside.sb-v250 .brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 38px;
+  padding: 0 6px;
+  padding-right: 40px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+html .shell > aside.sb-v250 .brand b {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px !important;
+  background: var(--sb-accent) !important;
+  box-shadow: none !important;
+  color: #fff !important;
+  font-size: 15px;
+}
+html .shell > aside.sb-v250 .brand strong {
+  display: block;
+  color: var(--sb-text-strong) !important;
+  font-size: .95rem;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+html .shell > aside.sb-v250 .brand small {
+  display: block;
+  margin-top: 1px;
+  color: var(--sb-muted) !important;
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* ---------- collapse toggle ---------- */
+html .shell > aside.sb-v250 .sb-collapse {
+  position: absolute;
+  top: 22px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sb-muted) !important;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+html .shell > aside.sb-v250 .sb-collapse:hover {
+  background: var(--sb-hover);
+  color: var(--sb-text-strong) !important;
+}
+html .shell > aside.sb-v250 .sb-collapse:focus-visible {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: 1px;
+}
+@media (max-width: 850px) {
+  html .shell > aside.sb-v250 .sb-collapse { display: none; }
+}
+
+/* ---------- user card ---------- */
+html .shell > aside.sb-v250 .user-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 16px 0 12px !important;
+  padding: 9px 10px !important;
+  border: 1px solid var(--sb-line) !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: left;
+  overflow: hidden;
+  transition: background .15s, border-color .15s;
+}
+html .shell > aside.sb-v250 .user-card:hover {
+  background: var(--sb-hover) !important;
+  border-color: rgba(255, 255, 255, .14) !important;
+}
+html .shell > aside.sb-v250 .user-card .nav-avatar {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+html .shell > aside.sb-v250 .user-card .avatar-fallback {
+  background: #24384d !important;
+  color: #dfe7ef !important;
+  font-weight: 700;
+}
+html.admin-red-theme .shell > aside.sb-v250 .user-card .avatar-fallback {
+  background: #3a2229 !important;
+}
+html .shell > aside.sb-v250 .user-card-copy strong {
+  color: var(--sb-text-strong) !important;
+  font-size: .86rem;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html .shell > aside.sb-v250 .user-card-role {
+  color: var(--sb-muted) !important;
+  font-size: .7rem !important;
+  font-weight: 600;
+}
+html .shell > aside.sb-v250 .user-card-edit {
+  margin-top: 1px;
+  color: var(--sb-muted) !important;
+  font-size: .68rem;
+  font-weight: 600;
+  transition: color .15s;
+}
+html .shell > aside.sb-v250 .user-card:hover .user-card-edit {
+  color: var(--sb-text-strong) !important;
+  text-decoration: none;
+}
+
+/* ---------- nav list ---------- */
+html .shell > aside.sb-v250 #nav {
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 2px 0 8px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .12) transparent;
+}
+html .shell > aside.sb-v250 #nav::-webkit-scrollbar { width: 6px; }
+html .shell > aside.sb-v250 #nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, .12);
+  border-radius: 6px;
+}
+html .shell > aside.sb-v250 #nav::-webkit-scrollbar-track { background: transparent; }
+
+html .shell > aside.sb-v250 #nav > button,
+html .shell > aside.sb-v250 #nav > a {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--sb-text) !important;
+  font-size: .875rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .15s, background-color .15s;
+}
+html .shell > aside.sb-v250 #nav > button span,
+html .shell > aside.sb-v250 #nav > button strong {
+  color: inherit !important;
+}
+html .shell > aside.sb-v250 #nav > button > span:not(.sb-ico):not(.sb-badge):not(.nav-badge) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html .shell > aside.sb-v250 #nav > button:hover {
+  background: var(--sb-hover) !important;
+  color: var(--sb-text-strong) !important;
+}
+html .shell > aside.sb-v250 #nav > button.active,
+html .shell > aside.sb-v250 #nav > button[aria-current="page"] {
+  color: var(--sb-text-strong) !important;
+  font-weight: 600 !important;
+  background: transparent !important;
+}
+html .shell > aside.sb-v250 #nav > button:focus-visible {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: -2px;
+}
+html .shell > aside.sb-v250 #nav > button:active .sb-ico {
+  transform: scale(.92);
+}
+
+html .shell > aside.sb-v250 [data-sb-emoji] { display: none !important; }
+
+/* icons */
+html .shell > aside.sb-v250 .sb-ico {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: inherit !important;
+  opacity: .78;
+  transition: opacity .15s, transform .15s var(--sb-ease);
+}
+html .shell > aside.sb-v250 #nav > button:hover .sb-ico,
+html .shell > aside.sb-v250 #nav > button.active .sb-ico { opacity: 1; }
+html .shell > aside.sb-v250 #nav > button.active .sb-ico { color: #fff !important; }
+
+/* El Médico entry keeps its own logo as the icon */
+html .shell > aside.sb-v250 #nav .el-medico-nav-label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 12px !important;
+}
+html .shell > aside.sb-v250 #nav .el-medico-nav-logo {
+  width: 20px !important;
+  height: 20px !important;
+  flex: 0 0 20px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+html .shell > aside.sb-v250 #nav .duty-new-mark {
+  margin-left: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(229, 72, 77, .16) !important;
+  color: #ff9ea1 !important;
+  font-size: .6rem !important;
+  font-weight: 700;
+  letter-spacing: .04em;
+  animation: none !important;
+  box-shadow: none !important;
+}
+html .shell > aside.sb-v250 #nav .duty-new-mark span[aria-hidden] { display: none; }
+
+/* sliding active marker */
+html .shell > aside.sb-v250 .sb-marker {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--sb-active);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform .34s var(--sb-ease),
+    height .34s var(--sb-ease),
+    opacity .2s ease;
+  will-change: transform;
+}
+html .shell > aside.sb-v250 .sb-marker::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--sb-accent);
+}
+
+/* ---------- badges ---------- */
+html .shell > aside.sb-v250 #nav [data-inbox-badge],
+html .shell > aside.sb-v250 #nav [data-logbook-badge] {
+  display: none !important;
+}
+html .shell > aside.sb-v250 #nav .sb-badge,
+html .shell > aside.sb-v250 #nav .nav-badge {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  margin-left: auto !important;
+  padding: 0 6px !important;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px !important;
+  background: var(--sb-badge) !important;
+  color: var(--sb-badge-ink) !important;
+  font-size: .7rem !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: none !important;
+  transition: transform .2s var(--sb-ease), opacity .2s;
+}
+html .shell > aside.sb-v250 #nav .sb-badge[hidden],
+html .shell > aside.sb-v250 #nav .nav-badge[hidden] { display: none !important; }
+html .shell > aside.sb-v250 #nav .sb-badge.sb-pop { animation: sbPop .42s var(--sb-ease); }
+@keyframes sbPop {
+  0% { transform: scale(.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* ---------- logout ---------- */
+html .shell > aside.sb-v250 #logout {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px !important;
+  margin-top: 8px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-top: 1px solid var(--sb-line) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #e9a0a8 !important;
+  font-size: .875rem !important;
+  font-weight: 500 !important;
+  white-space: nowrap;
+  position: static;
+  transition: color .15s;
+}
+html .shell > aside.sb-v250 #logout span { color: inherit !important; }
+html .shell > aside.sb-v250 #logout:hover { color: #ffc6cc !important; }
+
+/* ---------- icon rail (desktop only) ---------- */
+@media (min-width: 851px) {
+  html.sb-collapsed .shell > aside.sb-v250 { padding: 18px 10px 14px !important; }
+  html.sb-collapsed .shell > aside.sb-v250 .brand { padding: 0 7px; }
+  html.sb-collapsed .shell > aside.sb-v250 .brand > span { opacity: 0; }
+  html.sb-collapsed .shell > aside.sb-v250 .sb-collapse {
+    position: static;
+    margin: 10px auto 0;
+  }
+  html.sb-collapsed .shell > aside.sb-v250 .user-card {
+    justify-content: center;
+    padding: 6px !important;
+    border-color: transparent !important;
+  }
+  html.sb-collapsed .shell > aside.sb-v250 .user-card-copy { display: none; }
+  html.sb-collapsed .shell > aside.sb-v250 #nav > button {
+    justify-content: center;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  html.sb-collapsed .shell > aside.sb-v250 #nav > button > :not(.sb-ico):not(.sb-badge):not(.nav-badge):not(.el-medico-nav-label),
+  html.sb-collapsed .shell > aside.sb-v250 #nav .el-medico-nav-label > :not(img) {
+    display: none !important;
+  }
+  html.sb-collapsed .shell > aside.sb-v250 #nav .sb-badge,
+  html.sb-collapsed .shell > aside.sb-v250 #nav .nav-badge {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px !important;
+    font-size: .6rem !important;
+    box-shadow: 0 0 0 2px var(--sb-bg) !important;
+  }
+  html.sb-collapsed .shell > aside.sb-v250 #logout { justify-content: center; padding: 0 !important; }
+  html.sb-collapsed .shell > aside.sb-v250 #logout .sb-text { display: none; }
+  html.sb-collapsed .shell > aside.sb-v250 .sb-marker::before { top: 10px; bottom: 10px; }
+}
+
+/* ---------- mobile drawer ---------- */
+@media (max-width: 850px) {
+  html .shell > aside.sb-v250 {
+    width: min(84vw, 300px) !important;
+    transition: transform .32s var(--sb-ease) !important;
+    box-shadow: 24px 0 48px rgba(3, 10, 20, .35) !important;
+  }
+  html .shell > aside.sb-v250 .drawer-close {
+    position: absolute;
+    top: 16px;
+    right: 12px;
+    width: 34px !important;
+    height: 34px !important;
+    flex-basis: 34px !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 8px !important;
+    background: var(--sb-hover) !important;
+    box-shadow: none !important;
+  }
+  html .shell > aside.sb-v250 .drawer-close span {
+    width: 16px !important;
+    background: var(--sb-text) !important;
+  }
+  html .shell > aside.sb-v250 .brand { padding-right: 48px; }
+  html .shell > aside.sb-v250 #nav > button { min-height: 44px !important; }
+  html .shell > aside.sb-v250 #logout { min-height: 46px !important; }
+  #backdrop.show {
+    background: rgba(5, 12, 22, .5) !important;
+    backdrop-filter: none !important;
+    animation: sbFade .25s ease;
+  }
+}
+@keyframes sbFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- page transition ---------- */
+#content.sb-enter { animation: sbEnter .32s var(--sb-ease); }
+@keyframes sbEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.sb-ready .shell,
+  html .shell > aside.sb-v250 .sb-marker,
+  html .shell > aside.sb-v250 #nav .sb-badge,
+  #content.sb-enter {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Older "NEW" tag on Audit hierarchy: keep it quiet, hide it in rail mode */
+html .shell > aside.sb-v250 #nav .audit-hierarchy-nav::after {
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08) !important;
+  color: var(--sb-muted) !important;
+  font-size: .58rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  box-shadow: none !important;
+}
+@media (min-width: 851px) {
+  html.sb-collapsed .shell > aside.sb-v250 #nav .audit-hierarchy-nav::after { display: none !important; }
+  html.sb-collapsed .shell > aside.sb-v250 #nav .el-medico-nav-label { gap: 0 !important; justify-content: center; }
+}
