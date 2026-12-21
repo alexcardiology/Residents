@@ -20,9 +20,9 @@ const s = {
   n = [1, 2, 3, 4, 5],
   PRIOR_EXPERIENCE_INTERVENTIONS = [
     "CVP", "Intubation", "Temporary pacemaker", "Permanent pacemaker implantation", "Pacemaker programming",
-    "ICD implantation", "CRT implantation", "Pericardiocentesis", "TTE", "TEE", "DSE", "Coronary angiography",
+    "ICD implantation", "CRT implantation", "Ablation", "Pericardiocentesis", "TTE", "TEE", "DSE", "Coronary angiography",
     "Elective PCI", "Primary PCI", "IVUS", "Rotablation", "TAVI", "ASD closure", "Mitral balloon valvotomy",
-    "Exercise stress ECG", "Tilting table", "Nuclear imaging", "CT CA", "CMR", "CPR"
+    "Exercise stress ECG", "Tilting table", "Holter monitoring", "Nuclear imaging", "CT CA", "CMR", "CPR"
   ],
   o = (e) =>
     String(e ?? "").replace(
@@ -204,7 +204,26 @@ const s = {
       solo_guided: "Performed solo under guidance",
       solo_unguided: "Performed solo without guidance",
       solo: "Performed solo without guidance",
+      supervised: "Supervised another trainee",
     })[value] || String(value || "—"),
+  minimumParticipationLabel = (value) =>
+    ({
+      attended: "Attended",
+      assisted: "Performed with assistance",
+      solo_guided: "Performed under direct guidance",
+      solo_unguided: "Performed unassisted",
+      supervised: "Supervised another trainee",
+    })[value] || participationLabel(value),
+  minimumRequirementTargetRows = (rows = []) =>
+    (rows || []).flatMap((row) => {
+      const targets = Array.isArray(row?.targets) ? row.targets : [];
+      return targets.map((target) => ({
+        ...target,
+        intervention_name: row.intervention_name,
+        sort_order: row.sort_order,
+        assessor_names: row.assessor_names || [],
+      }));
+    }),
   logbookCaseCount = (entry) => Math.max(1, Number(entry?.case_count) || 1),
   logbookCaseDetails = (entry) => {
     const raw = entry?.case_details;
@@ -305,7 +324,7 @@ async function q() {
     e.rpc("get_my_review_message_actions_v1051"),
     e.rpc("get_prior_experience_review_queue_v1069"),
     s.p.role === "assessor"
-      ? e.rpc("get_my_logbook_requirement_review_queue_v1084")
+      ? e.rpc("get_my_logbook_requirement_review_queue_v1096")
       : Promise.resolve({ data: [], error: null }),
     e.rpc("get_hidden_logbook_message_ids"),
   ]);
@@ -1404,7 +1423,7 @@ async function printResidentAssessmentPortfolio(residentId) {
       reviewRpcResult(residentId),
       e.from("assessments").select("*").eq("resident_id", residentId).order("assessment_date", { ascending: false }),
       e.rpc("get_resident_penalties_for_assessment_v1071", { p_resident_id: residentId }),
-      isStandardResidencyYear(profile.residency_year) ? e.rpc("get_logbook_minimum_progress_v1084", { p_resident_id: residentId }) : Promise.resolve({data:[]}),
+      isStandardResidencyYear(profile.residency_year) ? e.rpc("get_logbook_minimum_progress_v1096", { p_resident_id: residentId }) : Promise.resolve({data:[]}),
     ]);
     const datasets = [knowledge, progress, skills, skillLevels, skillLogs, logbookResult, reviewsResult, assessments, penaltiesResult, minimumRequirementsResult];
     const failed = datasets.find((result) => result?.error);
@@ -1425,7 +1444,8 @@ async function printResidentAssessmentPortfolio(residentId) {
     const penalties = penaltiesResult.data || [];
     const minimumRequirements = minimumRequirementsResult.data || [];
     const minimumSummary = minimumRequirementSummary(minimumRequirements);
-    const minimumHtml = isStandardResidencyYear(profile.residency_year) ? (minimumSummary.required ? `<table class="portfolio-table"><thead><tr><th>Intervention</th><th>Minimum</th><th>Verified</th><th>Pending</th><th>Missing</th><th>Status</th></tr></thead><tbody>${minimumRequirements.filter((row)=>Number(row.minimum_required)>0).map((row)=>`<tr><td><b>${o(row.intervention_name)}</b></td><td>${o(row.minimum_required)}</td><td>${o(row.verified_count)}</td><td>${o(row.pending_count)}</td><td>${o(row.missing_count)}</td><td>${Number(row.missing_count)===0?'MET':'NOT MET'}</td></tr>`).join('')}</tbody></table>` : '<div class="portfolio-empty">No minimum procedural requirements configured.</div>') : '<div class="portfolio-empty">Year-based minimum requirements are not applicable to this training status.</div>';
+    const minimumTargets = minimumRequirementTargetRows(minimumRequirements).filter((row)=>Number(row.minimum_required)>0);
+    const minimumHtml = isStandardResidencyYear(profile.residency_year) ? (minimumTargets.length ? `<table class="portfolio-table"><thead><tr><th>Intervention</th><th>Required activity</th><th>Minimum</th><th>Verified</th><th>Pending</th><th>Missing</th><th>Timing</th><th>Status</th></tr></thead><tbody>${minimumTargets.map((row)=>`<tr><td><b>${o(row.intervention_name)}</b></td><td>${o(row.participation_label || minimumParticipationLabel(row.participation_mode))}</td><td>${o(row.minimum_required)}</td><td>${o(row.verified_count)}</td><td>${o(row.pending_count)}</td><td>${o(row.missing_count)}</td><td>${o(row.timing_note || "—")}</td><td>${Number(row.missing_count)===0?'MET':'NOT MET'}</td></tr>`).join('')}</tbody></table>` : '<div class="portfolio-empty">No minimum procedural requirements configured.</div>') : '<div class="portfolio-empty">Year-based minimum requirements are not applicable to this training status.</div>';
     const penaltyHtml = penalties.length ? `<table class="portfolio-table"><thead><tr><th>Date</th><th>Type / problem</th><th>Punishment</th><th>Details</th><th>Status</th></tr></thead><tbody>${penalties.map((row)=>`<tr><td>${d(row.created_at)}</td><td><b>${o(row.category||"—")}</b><br>${o(row.problem||"—")}</td><td>${o(row.punishment||"—")}</td><td>${o(row.details||"—")}</td><td>${o(penaltyStatusLabel(row.status))}</td></tr>`).join("")}</tbody></table>` : '<div class="portfolio-empty">No active approved penalties.</div>';
     const summary = `<section class="portfolio-summary"><div><span>Residency</span><b>${o(residentTrainingLabel(profile.residency_year))}</b></div><div><span>Knowledge</span><b>${completed.length}/${kRows.length} checked</b></div><div><span>Skills</span><b>${[...levelMap.values()].length}/${skillRows.length} levels recorded</b></div><div><span>Approved logbook</span><b>${approvedLogbook.length} records</b></div><div><span>Reviews</span><b>${reviews.length}</b></div><div><span>Penalties</span><b>${penalties.length}</b></div><div><span>Assessments</span><b>${previousAssessments.length}</b></div></section>`;
     popup.document.open();
@@ -1481,7 +1501,7 @@ async function loadResidentAssessmentEvidence(residentId, scheduleId = "") {
     reviewRpcResult(residentId),
     e.from("assessments").select("*").eq("resident_id", residentId).order("assessment_date", { ascending: false }),
     e.rpc("get_resident_penalties_for_assessment_v1071", { p_resident_id: residentId }),
-    isStandardResidencyYear(profile.residency_year) ? e.rpc("get_logbook_minimum_progress_v1084", { p_resident_id: residentId }) : Promise.resolve({ data: [] }),
+    isStandardResidencyYear(profile.residency_year) ? e.rpc("get_logbook_minimum_progress_v1096", { p_resident_id: residentId }) : Promise.resolve({ data: [] }),
   ]);
   const failed = [knowledge, progress, skills, skillLevels, skillLogs, logbookResult, reviewsResult, assessments, penaltiesResult, minimumRequirementsResult].find((result) => result?.error);
   if (failed?.error) throw failed.error;
@@ -2069,7 +2089,7 @@ async function logbookRequestsPage() {
     e.rpc("get_my_logbook_reconsiderations_v1044"),
     e.rpc("get_prior_experience_review_queue_v1069"),
     s.p.role === "assessor" ? e.rpc("get_my_supervised_interventions_v1079") : Promise.resolve({ data: [], error: null }),
-    s.p.role === "assessor" ? e.rpc("get_my_logbook_requirement_review_queue_v1084") : Promise.resolve({ data: [], error: null }),
+    s.p.role === "assessor" ? e.rpc("get_my_logbook_requirement_review_queue_v1096") : Promise.resolve({ data: [], error: null }),
   ]);
   const hiddenIds = new Set((u(hiddenResult) || []).map((row) => String(row.message_id)));
   const keepVisible = (items) => (u(items) || []).filter((message) => !hiddenIds.has(String(message.id)));
@@ -2319,7 +2339,7 @@ async function k() {
       e.from("skill_levels").select("*", { head: !0, count: "exact" }).eq("resident_id", i.id),
       e.from("assessments").select("*").eq("resident_id", i.id).order("assessment_date", { ascending: !1 }).limit(1),
       e.from("assessment_schedules").select("id,title,starts_at,ends_at,location,assessment_type").eq("is_active", !0).eq("residency_year", i.residency_year).gte("ends_at", new Date().toISOString()).order("starts_at").limit(1),
-      isStandardResidencyYear(i.residency_year) ? e.rpc("get_logbook_minimum_progress_v1084", { p_resident_id: null }) : Promise.resolve({ data: [] }),
+      isStandardResidencyYear(i.residency_year) ? e.rpc("get_logbook_minimum_progress_v1096", { p_resident_id: null }) : Promise.resolve({ data: [] }),
     ]);
     const latest = assessmentsResult.data?.[0];
     const upcoming = scheduleResult.data?.[0];
@@ -2335,7 +2355,7 @@ async function k() {
         ${dashboardTile("My chapters", String(chaptersResult.data?.length || 0), "Cumulative curriculum access", "chapters")}
         ${evidenceDashboardTile(String(knowledgeResult.count || 0), String(skillLevelsResult.count || 0))}
         ${dashboardTile("Logbook activity", String(logsResult.count || 0), "Supervised performances", "logbook")}
-        ${dashboardTile("Minimum requirements", isStandardResidencyYear(i.residency_year) ? `${minimumSummary.met}/${minimumSummary.required || 0}` : "—", isStandardResidencyYear(i.residency_year) ? (minimumSummary.missing ? `${minimumSummary.missing} verified case${minimumSummary.missing===1?"":"s"} missing` : minimumSummary.required ? "All current minimums met" : "No minimums configured") : "Not applicable to this training status", "logbook-minimum-requirements", minimumSummary.missing ? "warning-tile" : minimumSummary.required ? "success-tile" : "")}
+        ${dashboardTile("Minimum requirements", isStandardResidencyYear(i.residency_year) ? `${minimumSummary.met}/${minimumSummary.required || 0}` : "—", isStandardResidencyYear(i.residency_year) ? (minimumSummary.missing ? `${minimumSummary.missing} case${minimumSummary.missing===1?"":"s"} missing across targets` : minimumSummary.required ? "All current minimums met" : "No minimums configured") : "Not applicable to this training status", "logbook-minimum-requirements", minimumSummary.missing ? "warning-tile" : minimumSummary.required ? "success-tile" : "")}
         ${dashboardTile(upcoming && new Date(upcoming.starts_at).getTime() <= Date.now() && Date.now() <= new Date(upcoming.ends_at).getTime() ? "CURRENT ASSESSMENT" : "Next assessment", upcoming ? o(d(upcoming.starts_at)) : "—", upcoming ? upcoming.title : "No upcoming window", "assessments", upcoming ? (new Date(upcoming.starts_at).getTime() <= Date.now() && Date.now() <= new Date(upcoming.ends_at).getTime() ? "current-assessment-tile" : "accent-tile") : "")}
         ${dashboardTile("Latest outcome", latest ? `${o(latest.total_score)}/30` : "—", resultMeta, "assessments", i.progression_status === "reassessment_required" ? "warning-tile" : latest?.overall_pass ? "success-tile" : "")}
       </div>`;
@@ -2473,36 +2493,52 @@ async function ownerLogbookCenterPage() {
     ${dashboardTile("Message cleanup", "Clean", "Clear message copies without changing resident logbooks", "message-cleanup")}
   </div>`;
 }
-async function ownerLogbookRequirementsPage() {
+async function ownerLogbookRequirementsPage(yearOverride = null) {
   if (s.p.role !== "owner") return g("dashboard");
   t("#title").textContent = "Minimum requirements";
+  const year = Math.max(1, Math.min(5, Number(yearOverride || window.ownerRequirementYear || 1)));
+  window.ownerRequirementYear = year;
   const rows = u(await e.rpc("owner_get_logbook_requirements_v1083")) || [];
-  const values = new Map(rows.map((row) => [`${String(row.intervention_name)}~${Number(row.residency_year)}`, Number(row.minimum_required) || 0]));
-  const body = PRIOR_EXPERIENCE_INTERVENTIONS.map((name) => `
-    <tr>
-      <th scope="row"><span class="minimum-manual-name">${o(name)}</span></th>
-      ${n.map((year) => `<td><input class="minimum-requirement-input" type="number" min="0" max="9999" step="1" inputmode="numeric" value="${o(values.get(`${name}~${year}`) ?? 0)}" data-logbook-minimum data-intervention="${o(name)}" data-residency-year="${year}" aria-label="${o(name)} minimum for Year ${year}"></td>`).join("")}
-    </tr>`).join("");
+  const values = new Map(rows.map((row) => [
+    `${String(row.intervention_name)}~${Number(row.residency_year)}~${String(row.participation_mode)}`,
+    row,
+  ]));
+  const modes = [
+    ["attended", "Attend"],
+    ["assisted", "Assisted"],
+    ["solo_guided", "Direct guidance"],
+    ["solo_unguided", "Unassisted"],
+    ["supervised", "Supervise"],
+  ];
+  const body = PRIOR_EXPERIENCE_INTERVENTIONS.map((name) => {
+    const cells = modes.map(([mode,label]) => {
+      const row = values.get(`${name}~${year}~${mode}`) || {};
+      const note = String(row.timing_note || "");
+      return `<td><input class="minimum-requirement-input" type="number" min="0" max="9999" step="1" inputmode="numeric" value="${o(Number(row.minimum_required) || 0)}" data-logbook-minimum data-intervention="${o(name)}" data-residency-year="${year}" data-participation-mode="${o(mode)}" data-timing-note="${o(note)}" aria-label="${o(name)} · ${o(label)} · Year ${year}">${note ? `<small class="minimum-timing-note">${o(note)}</small>` : ""}</td>`;
+    }).join("");
+    return `<tr><th scope="row"><span class="minimum-manual-name">${o(name)}</span></th>${cells}</tr>`;
+  }).join("");
 
   a.innerHTML = h(
     "Minimum manual-intervention requirements",
-    "Owner-only targets for the minimum number of verified cases required in each residency year.",
+    "Set separate Year targets for attendance, assisted performance, direct guidance, unassisted performance and supervision.",
     '<div class="inline-actions"><button class="btn secondary" type="button" data-go="owner-logbook-center">Back to Logbooks</button></div>',
   ) + `
+    <section class="minimum-year-tabs" aria-label="Residency year">${n.map((item)=>`<button type="button" class="${item===year?"active":""}" data-minimum-requirement-year="${item}">Year ${item}</button>`).join("")}</section>
     <form id="ownerLogbookRequirementsForm" class="card minimum-requirements-card">
       <div class="minimum-requirements-note">
-        <div><b>How it works</b><span>Enter the minimum verified case count for each manual intervention and residency year.</span></div>
-        <div class="minimum-zero-key"><strong>0</strong><span>= no minimum requirement</span></div>
+        <div><b>Year ${year}</b><span>Each number is checked independently. A resident must satisfy every non-zero target.</span></div>
+        <div class="minimum-zero-key"><strong>0</strong><span>= no requirement</span></div>
       </div>
       <div class="table-scroll minimum-requirements-scroll">
-        <table class="table minimum-requirements-table">
-          <thead><tr><th>Manual intervention</th>${n.map((year) => `<th>Year ${year}</th>`).join("")}</tr></thead>
+        <table class="table minimum-requirements-table minimum-requirements-mode-table">
+          <thead><tr><th>Manual intervention</th>${modes.map(([,label])=>`<th>${o(label)}</th>`).join("")}</tr></thead>
           <tbody>${body}</tbody>
         </table>
       </div>
       <div class="minimum-requirements-footer">
-        <p>These targets do not alter or delete resident logbook records. They can be changed later by the Admin.</p>
-        <button class="btn" type="submit">Save minimum requirements</button>
+        <p><b>Direct guidance</b> = performed solo under direct guidance. The Year-2 TTE unassisted target carries a second-half-of-year note.</p>
+        <button class="btn" type="submit">Save Year ${year} requirements</button>
       </div>
     </form>`;
 }
@@ -2520,31 +2556,41 @@ function renderMinimumRequirementTable(rows = [], options = {}) {
   const requiredOnly = options.requiredOnly !== false;
   const myScopes = new Set((options.myScopes || []).map(String));
   const scopeStatus = new Map((options.scopeReviews || []).map((row) => [String(row.intervention_name), row]));
-  const visible = (rows || []).filter((row) => !requiredOnly || Number(row.minimum_required || 0) > 0);
-  if (!visible.length) return '<div class="panel-empty">No minimum procedural requirements are configured for this residency year.</div>';
-  return `<div class="table-scroll"><table class="table resident-minimum-table"><thead><tr><th>Manual intervention</th><th>Minimum</th><th>Verified</th><th>Pending</th><th>Missing</th><th>Status</th><th>Assigned assessors</th></tr></thead><tbody>${visible.map((row) => {
+  const targets = minimumRequirementTargetRows(rows).filter((row) => !requiredOnly || Number(row.minimum_required || 0) > 0);
+  if (!targets.length) return '<div class="panel-empty">No minimum procedural requirements are configured for this residency year.</div>';
+  return `<div class="table-scroll"><table class="table resident-minimum-table"><thead><tr><th>Intervention</th><th>Required activity</th><th>Minimum</th><th>Verified</th><th>Pending</th><th>Missing</th><th>Timing</th><th>Status</th><th>Assigned assessors</th></tr></thead><tbody>${targets.map((row) => {
     const name = String(row.intervention_name || '—');
     const assigned = Array.isArray(row.assessor_names) ? row.assessor_names : [];
     const review = scopeStatus.get(name);
     const assignedToMe = myScopes.has(name);
+    const minimum = Number(row.minimum_required || 0);
+    const verified = Number(row.verified_count || 0);
+    const missing = Number(row.missing_count || 0);
+    const statusHtml = review
+      ? `<span class="tag ${review.status === 'approved' ? 'success' : review.status === 'returned' ? 'danger' : review.status === 'not_required' ? 'neutral' : 'warning'}">${o(String(review.status || '').replaceAll('_',' '))}</span>`
+      : missing === 0
+        ? '<span class="tag success">✓ Met</span>'
+        : `<span class="tag warning">${missing} missing</span>`;
     return `<tr class="${assignedToMe ? 'minimum-scope-mine' : ''}">
       <td><b>${o(name)}</b>${assignedToMe ? '<small class="mine-label">Assigned to you</small>' : ''}</td>
-      <td><strong>${o(row.minimum_required || 0)}</strong></td>
-      <td><span class="minimum-count verified">${o(row.verified_count || 0)}</span></td>
+      <td><b>${o(row.participation_label || minimumParticipationLabel(row.participation_mode))}</b></td>
+      <td><strong>${o(minimum)}</strong></td>
+      <td><span class="minimum-count verified">${o(verified)}</span></td>
       <td><span class="minimum-count pending">${o(row.pending_count || 0)}</span></td>
-      <td><span class="minimum-count ${Number(row.missing_count || 0) ? 'missing' : 'done'}">${o(row.missing_count || 0)}</span></td>
-      <td>${review ? `<span class="tag ${review.status === 'approved' ? 'success' : review.status === 'returned' ? 'danger' : review.status === 'not_required' ? 'neutral' : 'warning'}">${o(String(review.status || '').replaceAll('_',' '))}</span>` : minimumRequirementBadge(row)}</td>
-      <td>${assigned.length ? `<div class="minimum-assessor-names">${assigned.map((name) => `<span>${o(name)}</span>`).join('')}</div>` : '<span class="tag danger">Not assigned</span>'}</td>
+      <td><span class="minimum-count ${missing ? 'missing' : 'done'}">${o(missing)}</span></td>
+      <td>${row.timing_note ? `<span class="minimum-timing-pill">${o(row.timing_note)}</span>` : '—'}</td>
+      <td>${statusHtml}</td>
+      <td>${assigned.length ? `<div class="minimum-assessor-names">${assigned.map((assessorName) => `<span>${o(assessorName)}</span>`).join('')}</div>` : '<span class="tag danger">Not assigned</span>'}</td>
     </tr>`;
   }).join('')}</tbody></table></div>`;
 }
 
 function minimumRequirementSummary(rows = []) {
-  const required = rows.filter((row) => Number(row.minimum_required || 0) > 0);
-  const met = required.filter((row) => Number(row.missing_count || 0) === 0).length;
-  const missing = required.reduce((sum,row) => sum + Number(row.missing_count || 0), 0);
-  const pending = required.reduce((sum,row) => sum + Number(row.pending_count || 0), 0);
-  return { required: required.length, met, missing, pending };
+  const targets = minimumRequirementTargetRows(rows).filter((row) => Number(row.minimum_required || 0) > 0);
+  const met = targets.filter((row) => Number(row.missing_count || 0) === 0).length;
+  const missing = targets.reduce((sum,row) => sum + Number(row.missing_count || 0), 0);
+  const pending = targets.reduce((sum,row) => sum + Number(row.pending_count || 0), 0);
+  return { required: targets.length, met, missing, pending };
 }
 
 async function residentMinimumRequirementsPage() {
@@ -2556,8 +2602,8 @@ async function residentMinimumRequirementsPage() {
     return;
   }
   const [progressResult, submissionResult] = await Promise.all([
-    e.rpc('get_logbook_minimum_progress_v1084',{p_resident_id:null}),
-    e.rpc('get_my_logbook_requirement_submission_v1084'),
+    e.rpc('get_logbook_minimum_progress_v1096',{p_resident_id:null}),
+    e.rpc('get_my_logbook_requirement_submission_v1096'),
   ]);
   const progress = u(progressResult) || [];
   const submission = u(submissionResult) || null;
@@ -2572,7 +2618,7 @@ async function residentMinimumRequirementsPage() {
     '<button class="btn secondary" data-go="logbook">Back to E-logbook</button>',
   ) + `
     <section class="minimum-resident-hero ${summary.missing ? 'needs-work' : 'ready'}">
-      <div><span class="eyebrow">Year ${o(s.p.residency_year)} E-logbook readiness</span><h2>${summary.met}/${summary.required || 0} requirements met</h2><p>${summary.missing ? `${summary.missing} verified qualifying case${summary.missing===1?'':'s'} still missing.` : summary.required ? 'All configured minimum case numbers are currently met.' : 'No minimums configured yet.'}</p></div>
+      <div><span class="eyebrow">Year ${o(s.p.residency_year)} E-logbook readiness</span><h2>${summary.met}/${summary.required || 0} requirements met</h2><p>${summary.missing ? `${summary.missing} case${summary.missing===1?'':'s'} still missing across the required activity targets.` : summary.required ? 'All configured minimum case numbers are currently met.' : 'No minimums configured yet.'}</p></div>
       <div class="minimum-hero-status">${statusHtml}${submission?.attempt_no ? `<small>Submission attempt ${o(submission.attempt_no)}</small>` : ''}</div>
     </section>
     ${submission?.automatic_message ? `<section class="card minimum-return-message ${status==='returned'?'returned':''}"><span class="eyebrow">Latest assessor response</span><p>${o(submission.automatic_message).replace(/\n/g,'<br>')}</p></section>` : ''}
@@ -2625,14 +2671,14 @@ function renderLogbookRequirementReviewQueue(rows = []) {
 async function openLogbookMinimumAssessment(submissionId) {
   y('<div class="modal minimum-assessment-modal"><div class="modal-head"><h2>Loading minimum requirements…</h2><button type="button" data-close>×</button></div></div>');
   try {
-    const detail = u(await e.rpc('get_logbook_requirement_submission_detail_v1084',{p_submission_id:Number(submissionId)})) || {};
+    const detail = u(await e.rpc('get_logbook_requirement_submission_detail_v1096',{p_submission_id:Number(submissionId)})) || {};
     const submission = detail.submission || {};
     const requirements = detail.requirements || [];
     const myScopes = detail.my_scopes || [];
     const scopeReviews = detail.scope_reviews || [];
     const summary = minimumRequirementSummary(requirements);
-    const missingRows = requirements.filter((row)=>Number(row.minimum_required)>0 && Number(row.missing_count)>0);
-    r.innerHTML = `<form id="logbookMinimumAssessmentForm" class="modal minimum-assessment-modal"><div class="modal-head"><div><span class="eyebrow">Year ${o(submission.residency_year)} E-logbook assessment</span><h2>${o(submission.resident_name || 'Resident')}</h2><p>Attempt ${o(submission.attempt_no)} · submitted ${l(submission.submitted_at)}</p></div><button type="button" data-close>×</button></div><div class="minimum-assessment-summary"><div><span>Requirements</span><b>${summary.required}</b></div><div><span>Met</span><b>${summary.met}</b></div><div><span>Missing cases</span><b>${summary.missing}</b></div><div><span>Your scopes</span><b>${o(myScopes.length)}</b></div></div>${missingRows.length?`<div class="minimum-auto-message-preview"><b>Automatic resident response if returned</b><p>Minimum requirements not met. Missing: ${missingRows.map((row)=>`${o(row.intervention_name)} (${o(row.missing_count)})`).join(' · ')}. Complete the missing verified cases before re-application.</p></div>`:'<div class="minimum-ready-callout"><b>✓ All configured minimum case numbers are currently met.</b><span>You may approve the intervention scopes assigned to you.</span></div>'}${renderMinimumRequirementTable(requirements,{requiredOnly:true,myScopes,scopeReviews})}<input type="hidden" name="submission_id" value="${o(submissionId)}"><div class="actions minimum-assessment-actions"><button type="button" class="btn secondary" data-close>Close</button>${missingRows.length?'<button type="submit" class="btn danger-button" data-minimum-decision="returned">Return — requirements not met</button>':'<button type="submit" class="btn success-button" data-minimum-decision="approved">Approve my assigned requirements</button>'}</div></form>`;
+    const missingRows = minimumRequirementTargetRows(requirements).filter((row)=>Number(row.minimum_required)>0 && Number(row.missing_count)>0);
+    r.innerHTML = `<form id="logbookMinimumAssessmentForm" class="modal minimum-assessment-modal"><div class="modal-head"><div><span class="eyebrow">Year ${o(submission.residency_year)} E-logbook assessment</span><h2>${o(submission.resident_name || 'Resident')}</h2><p>Attempt ${o(submission.attempt_no)} · submitted ${l(submission.submitted_at)}</p></div><button type="button" data-close>×</button></div><div class="minimum-assessment-summary"><div><span>Requirements</span><b>${summary.required}</b></div><div><span>Met</span><b>${summary.met}</b></div><div><span>Missing cases</span><b>${summary.missing}</b></div><div><span>Your scopes</span><b>${o(myScopes.length)}</b></div></div>${missingRows.length?`<div class="minimum-auto-message-preview"><b>Automatic resident response if returned</b><p>Minimum requirements not met. Missing: ${missingRows.map((row)=>`${o(row.intervention_name)} — ${o(row.participation_label || minimumParticipationLabel(row.participation_mode))}: ${o(row.missing_count)} missing`).join(' · ')}. Complete the missing verified cases before re-application.</p></div>`:'<div class="minimum-ready-callout"><b>✓ All configured minimum case numbers are currently met.</b><span>You may approve the intervention scopes assigned to you.</span></div>'}${renderMinimumRequirementTable(requirements,{requiredOnly:true,myScopes,scopeReviews})}<input type="hidden" name="submission_id" value="${o(submissionId)}"><div class="actions minimum-assessment-actions"><button type="button" class="btn secondary" data-close>Close</button>${missingRows.length?'<button type="submit" class="btn danger-button" data-minimum-decision="returned">Return — requirements not met</button>':'<button type="submit" class="btn success-button" data-minimum-decision="approved">Approve my assigned requirements</button>'}</div></form>`;
   } catch (error) {
     r.innerHTML = `<div class="modal"><div class="modal-head"><h2>Requirement assessment could not load</h2><button type="button" data-close>×</button></div><p>${o(error?.message || String(error))}</p></div>`;
   }
@@ -3290,7 +3336,7 @@ function filterOwnerLogbookResidents() {
 function logbookExportSections(entries, includeResident = false) {
   const interventions = entries.filter((entry) => entry.activity_category !== "conference");
   const conferences = entries.filter((entry) => entry.activity_category === "conference");
-  const preferredOrder = ["CVP", "Intubation", "Temporary pacemaker", "Permanent pacemaker implantation", "Pacemaker programming", "ICD implantation", "CRT implantation", "Pericardiocentesis", "TTE", "TEE", "DSE", "Coronary angiography", "Elective PCI", "Primary PCI", "IVUS", "Rotablation", "TAVI", "ASD closure", "Mitral balloon valvotomy", "Exercise stress ECG", "Tilting table", "Nuclear imaging", "CT CA", "CMR", "CPR"];
+  const preferredOrder = ["CVP", "Intubation", "Temporary pacemaker", "Permanent pacemaker implantation", "Pacemaker programming", "ICD implantation", "CRT implantation", "Ablation", "Pericardiocentesis", "TTE", "TEE", "DSE", "Coronary angiography", "Elective PCI", "Primary PCI", "IVUS", "Rotablation", "TAVI", "ASD closure", "Mitral balloon valvotomy", "Exercise stress ECG", "Tilting table", "Holter monitoring", "Nuclear imaging", "CT CA", "CMR", "CPR"];
   const groups = new Map();
   interventions.forEach((entry) => {
     const name = entry.procedure_name || entry.title || "Other intervention";
@@ -3635,12 +3681,12 @@ async function P() {
   );
   requests.push(
     "resident" === s.p.role && isStandardResidencyYear(s.p.residency_year)
-      ? e.rpc("get_logbook_minimum_progress_v1084", { p_resident_id: null })
+      ? e.rpc("get_logbook_minimum_progress_v1096", { p_resident_id: null })
       : Promise.resolve({ data: [] }),
   );
   requests.push(
     "resident" === s.p.role && isStandardResidencyYear(s.p.residency_year)
-      ? e.rpc("get_my_logbook_requirement_submission_v1084")
+      ? e.rpc("get_my_logbook_requirement_submission_v1096")
       : Promise.resolve({ data: null }),
   );
 
@@ -3742,8 +3788,8 @@ async function P() {
           <form id="logbookForm" class="form-grid">
             <label class="full">Activity type<select name="activity_category" id="logbookCategory" required><option value="manual_intervention">Manual intervention</option><option value="conference">Conference</option></select></label>
             <div class="full form-grid" id="manualFields">
-              <label>Manual intervention<select name="procedure_name" required><option value="">Choose intervention</option>${["CVP", "Intubation", "Temporary pacemaker", "Permanent pacemaker implantation", "Pacemaker programming", "ICD implantation", "CRT implantation", "Pericardiocentesis", "TTE", "TEE", "DSE", "Coronary angiography", "Elective PCI", "Primary PCI", "IVUS", "Rotablation", "TAVI", "ASD closure", "Mitral balloon valvotomy", "Exercise stress ECG", "Tilting table", "Nuclear imaging", "CT CA", "CMR", "CPR"].map((item) => `<option>${item}</option>`).join("")}</select></label>
-              <fieldset class="choice-field"><legend>Participation</legend><div class="choice-checks participation-options"><label><input type="radio" name="participation_mode" value="attended" required><span>Attended</span></label><label><input type="radio" name="participation_mode" value="failed_trial" required><span>Failed trial</span></label><label><input type="radio" name="participation_mode" value="assisted" required><span>Performed with assistance</span></label><label><input type="radio" name="participation_mode" value="solo_guided" required><span>Performed solo under guidance</span></label><label><input type="radio" name="participation_mode" value="solo_unguided" required><span>Performed solo without guidance</span></label></div></fieldset>
+              <label>Manual intervention<select name="procedure_name" required><option value="">Choose intervention</option>${["CVP", "Intubation", "Temporary pacemaker", "Permanent pacemaker implantation", "Pacemaker programming", "ICD implantation", "CRT implantation", "Ablation", "Pericardiocentesis", "TTE", "TEE", "DSE", "Coronary angiography", "Elective PCI", "Primary PCI", "IVUS", "Rotablation", "TAVI", "ASD closure", "Mitral balloon valvotomy", "Exercise stress ECG", "Tilting table", "Holter monitoring", "Nuclear imaging", "CT CA", "CMR", "CPR"].map((item) => `<option>${item}</option>`).join("")}</select></label>
+              <fieldset class="choice-field"><legend>Participation</legend><div class="choice-checks participation-options"><label><input type="radio" name="participation_mode" value="attended" required><span>Attended</span></label><label><input type="radio" name="participation_mode" value="failed_trial" required><span>Failed trial</span></label><label><input type="radio" name="participation_mode" value="assisted" required><span>Performed with assistance</span></label><label><input type="radio" name="participation_mode" value="solo_guided" required><span>Performed solo under guidance</span></label><label><input type="radio" name="participation_mode" value="solo_unguided" required><span>Performed solo without guidance</span></label><label><input type="radio" name="participation_mode" value="supervised" required><span>Supervised another trainee</span></label></div></fieldset>
               <label class="case-count-box">Total number of cases<input id="logbookCaseCount" name="case_count" type="number" min="1" max="100" step="1" value="1" required><small>Cases done in this same setting with the same intervention, participation level, date, hospital and reviewers.</small></label>
               <div class="full case-details-builder"><div class="case-details-heading"><div><b>Optional case details</b><small>One box is created for each case. You may leave any box empty.</small></div><span id="logbookCaseCountBadge" class="tag">1 case</span></div><div id="logbookCaseDetails" class="case-detail-input-grid"></div></div>
               <label>Activity date<input type="date" name="activity_date" value="${todayValue}" max="${todayValue}" required><small class="date-format-hint">Shown across the site as ${d(todayValue)}</small></label>
@@ -3974,6 +4020,9 @@ document.addEventListener("click", (event) => {
 (document.addEventListener("click", async (t) => {
   const a = t.target.closest("button,[data-chapter]");
   if (a) {
+    if (a.dataset.minimumRequirementYear) {
+      return void ownerLogbookRequirementsPage(Number(a.dataset.minimumRequirementYear));
+    }
     if (a.dataset.dutyQuestion) {
       const input = document.querySelector("#dutyBotQuestion");
       if (input) input.value = a.dataset.dutyQuestion;
@@ -4588,6 +4637,8 @@ document.addEventListener("click", (event) => {
         const requirements = [...a.querySelectorAll("[data-logbook-minimum]")].map((input) => ({
           intervention_name: String(input.dataset.intervention || ""),
           residency_year: Number(input.dataset.residencyYear),
+          participation_mode: String(input.dataset.participationMode || ""),
+          timing_note: String(input.dataset.timingNote || "") || null,
           minimum_required: Math.max(0, Math.floor(Number(input.value) || 0)),
         }));
         const saved = u(await e.rpc("owner_save_logbook_requirements_v1083", { p_requirements: requirements }));
@@ -4609,7 +4660,7 @@ document.addEventListener("click", (event) => {
       if (a.id === "logbookMinimumAssessmentForm") {
         const decision = t.submitter?.dataset.minimumDecision;
         if (!decision) throw new Error("Choose Approve or Return");
-        const result = u(await e.rpc("assessor_decide_logbook_requirements_v1084", {
+        const result = u(await e.rpc("assessor_decide_logbook_requirements_v1096", {
           p_submission_id: Number(r.get("submission_id")),
           p_decision: decision,
         })) || {};
@@ -5580,7 +5631,7 @@ document.addEventListener("click", async (event) => {
       return;
     }
     if (button.hasAttribute("data-submit-minimum-logbook")) {
-      const submissionId = u(await e.rpc("resident_submit_logbook_requirements_v1084"));
+      const submissionId = u(await e.rpc("resident_submit_logbook_requirements_v1096"));
       await q();
       b(`E-logbook submitted for minimum-requirement assessment · submission ${submissionId}`);
       await residentMinimumRequirementsPage();
