@@ -152,7 +152,7 @@ const s = {
       ["dashboard", "Overview"],
       ["resident-directory", "Residents"],
       ["users", "Accounts"],
-      ["curriculum", "Curriculum"],
+      ["curriculum", "Learning hub"],
       ["owner-assessment-center", "Assessments"],
       ["reviews-penalties", "Reviews & penalties"],
       ["owner-logbook-center", "Logbooks"],
@@ -761,7 +761,7 @@ const w = {
   assignments: j,
   curriculum: async function (i) {
     if ("owner" !== s.p.role) return g("dashboard");
-    if (((t("#title").textContent = "Curriculum"), !i)) {
+    if (((t("#title").textContent = "Learning hub"), !i)) {
       const chapters = u(await e.rpc("owner_get_curriculum_overview_v1082")) || [];
       return void (a.innerHTML =
         h(
