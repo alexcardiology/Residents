@@ -1,0 +1,188 @@
+/* Logbook centre v300 — four compact sections on one screen.
+   Follows the Admin (burgundy) / blue themes through --blue. */
+#content.lbc300-page {
+  --lbc-accent: var(--blue, #8b1c2c);
+  --lbc-line: var(--line, #e4e7ec);
+  --lbc-muted: var(--muted, #667085);
+  --lbc-ink: var(--ink, #101828);
+}
+
+/* The header bar already names the page and Logbooks is a sidebar page, so
+   drop the big duplicate title and the redundant Back button. */
+#content.lbc300-page > .admin-global-back-row { display: none !important; }
+#content.lbc300-page > .lead { margin: 0 0 12px; padding: 0; min-height: 0; }
+#content.lbc300-page > .lead h2 { display: none; }
+#content.lbc300-page > .lead p { margin: 0; font-size: .86rem; line-height: 1.4; color: var(--lbc-muted); }
+
+/* ------------------------------------------------------------ jump bar */
+.lbc300 .lbc-jump {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 6px;
+  border: 1px solid var(--lbc-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, #fff 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+#content .lbc300 .lbc-jump a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--lbc-ink);
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lbc300 .lbc-jump a svg { width: 16px; height: 16px; color: var(--lbc-accent); }
+.lbc300 .lbc-jump a:hover { background: color-mix(in srgb, var(--lbc-accent) 8%, #fff); }
+
+/* --------------------------------------------------------------- grid */
+.lbc300 .lbc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.lbc300 .lbc-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.lbc300 .lbc-sec {
+  scroll-margin-top: 64px;
+  border: 1px solid var(--lbc-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, .04);
+  overflow: hidden;
+  transition: box-shadow .25s ease;
+}
+.lbc300 .lbc-sec.lbc-flash { animation: lbc-flash 1.1s ease; }
+@keyframes lbc-flash {
+  0%, 40% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--lbc-accent) 30%, transparent); }
+  100% { box-shadow: 0 6px 22px rgba(15, 23, 42, .04); }
+}
+.lbc300 .lbc-sec-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--lbc-line);
+  background: color-mix(in srgb, var(--lbc-accent) 4%, #fff);
+}
+.lbc300 .lbc-sec-ico {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--lbc-accent);
+  color: #fff;
+}
+#content .lbc300 .lbc-sec-head h3 { margin: 0; font-size: .98rem; line-height: 1.2; color: var(--lbc-ink); }
+#content .lbc300 .lbc-sec-head p { margin: 2px 0 0; font-size: .74rem; line-height: 1.35; color: var(--lbc-muted); }
+
+/* --------------------------------------------------------------- rows */
+.lbc300 .lbc-rows { display: flex; flex-direction: column; }
+.lbc300 .lbc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  margin: 0;
+  padding: 9px 14px;
+  border: 0;
+  border-top: 1px solid var(--lbc-line);
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  color: var(--lbc-ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transform: none;
+  transition: background .12s ease;
+}
+.lbc300 .lbc-rows > :first-child { border-top: 0; }
+/* audit-hierarchy.css paints its old tile with !important borders. */
+.lbc300 .lbc-row.audit-hierarchy-tile { border: 0 !important; border-top: 1px solid var(--lbc-line) !important; background: #fff !important; }
+.lbc300 .lbc-row.audit-hierarchy-tile:hover { background: color-mix(in srgb, var(--lbc-accent) 5%, #fff) !important; }
+.lbc300 .lbc-row:hover { background: color-mix(in srgb, var(--lbc-accent) 5%, #fff); transform: none; box-shadow: none; }
+.lbc300 .lbc-row:focus-visible { outline: 2px solid var(--lbc-accent); outline-offset: -2px; }
+.lbc300 .lbc-row[hidden] { display: none; }
+.lbc300 .lbc-ico {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lbc-accent) 9%, #fff);
+  color: var(--lbc-accent);
+}
+.lbc300 .lbc-row.warn .lbc-ico { background: #fff4dc; color: #a15c00; }
+.lbc300 .lbc-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#content .lbc300 .lbc-copy b { font-size: .9rem; font-weight: 750; line-height: 1.25; color: var(--lbc-ink); text-transform: none; letter-spacing: 0; }
+#content .lbc300 .lbc-copy small { font-size: .74rem; line-height: 1.35; color: var(--lbc-muted); font-weight: 500; }
+#content .lbc300 .lbc-tag {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff4dc;
+  color: #8a4b00;
+  font-size: .68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#content .lbc300 .lbc-tag.new { background: #fde047; color: #422006; }
+.lbc300 .lbc-chev { flex: 0 0 auto; display: grid; color: #98a2b3; }
+.lbc300 .lbc-chev svg { width: 16px; height: 16px; }
+.lbc300 .lbc-row:hover .lbc-chev { color: var(--lbc-accent); }
+
+/* ---------------------------------------- prior-experience access switch */
+.lbc300 .lbc-gate:empty { display: none; }
+.lbc300 .lbc-gate .feature-admin-control {
+  margin: 0;
+  padding: 10px 14px;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #fff;
+  flex-direction: row;
+  align-items: center;
+}
+.lbc300 .lbc-gate .feature-admin-copy small { display: none; }
+#content .lbc300 .lbc-gate .feature-admin-copy h3 { margin: 0; font-size: .9rem; font-weight: 750; color: var(--lbc-ink); }
+#content .lbc300 .lbc-gate .feature-admin-copy h3::after { content: " · resident access"; font-weight: 500; color: var(--lbc-muted); }
+#content .lbc300 .lbc-gate .feature-admin-copy p { margin: 2px 0 0; font-size: .74rem; line-height: 1.35; color: var(--lbc-muted); }
+.lbc300 .lbc-gate .feature-switch-wrap { width: auto; gap: 8px; }
+.lbc300 .lbc-gate .feature-status { min-width: 0; padding: 4px 9px; }
+
+/* ---------------------------------------------------------------- phone */
+@media (max-width: 900px) {
+  /* One column, in reading order: daily, standards, prior experience, maintenance. */
+  .lbc300 .lbc-grid { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .lbc300 .lbc-col { display: contents; }
+  .lbc300 .lbc-sec-daily { order: 1; }
+  .lbc300 .lbc-sec-standards { order: 2; }
+  .lbc300 .lbc-sec-prior { order: 3; }
+  .lbc300 .lbc-sec-maint { order: 4; }
+}
+@media (max-width: 600px) {
+  .lbc300 .lbc-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -2px; margin-right: -2px; }
+  .lbc300 .lbc-jump::-webkit-scrollbar { display: none; }
+  #content .lbc300 .lbc-jump a { min-height: 32px; padding: 0 10px; font-size: .76rem; }
+  .lbc300 .lbc-sec-head { padding: 10px 12px; }
+  #content .lbc300 .lbc-sec-head p { display: none; }
+  .lbc300 .lbc-row { padding: 9px 12px; min-height: 56px; }
+  .lbc300 .lbc-gate .feature-admin-control { padding: 10px 12px; }
+  #content .lbc300 .lbc-gate .feature-admin-copy p { display: none; }
+}
