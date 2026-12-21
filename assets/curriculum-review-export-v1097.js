@@ -67,6 +67,25 @@ async function loadCurriculum(ids, includeHidden) {
   }));
 }
 
+const MODES = [['attended', 'Attended'], ['assisted', 'Performed assisted'], ['solo_unguided', 'Performed unassisted'], ['supervised', 'Supervise']];
+// Yearly minimum verified-case requirements (Admin only), as one row per intervention per year.
+async function loadMinimums() {
+  const rows = unwrap(await sb.rpc('owner_get_logbook_requirements_v1083'));
+  const map = new Map();
+  for (const r of rows) {
+    const key = `${r.residency_year}~${r.intervention_name}`;
+    if (!map.has(key)) map.set(key, { year: Number(r.residency_year), name: r.intervention_name, sort: Number(r.sort_order) || 0, values: {}, notes: [] });
+    const row = map.get(key);
+    row.values[r.participation_mode] = Math.max(0, Number(r.minimum_required) || 0);
+    if (r.timing_note) row.notes.push(`${r.participation_label || r.participation_mode}: ${r.timing_note}`);
+  }
+  return [...map.values()].sort((a, b) => a.year - b.year || a.sort - b.sort || a.name.localeCompare(b.name));
+}
+const MIN_INSTRUCTIONS = [
+  'Yearly minimums: the number of verified E-logbook cases a resident must reach in each year, in four separate categories. 0 means no minimum.',
+  'For minimums, write the numbers you suggest (for example "Attended 10, Unassisted 5") and any comments.',
+];
+
 const INSTRUCTIONS = [
   'This is the current cardiology residency training curriculum, exported for external review.',
   'Please do not change the Ref column; it links each row back to the portal.',
@@ -89,7 +108,7 @@ function sheetXml(rows, { widths = [], header = true, validation = null } = {}) 
   const dv = validation ? `<dataValidations count="1"><dataValidation type="list" allowBlank="1" sqref="${validation.range}"><formula1>"${validation.list}"</formula1></dataValidation></dataValidations>` : '';
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${freeze}${cols}<sheetData>${body}</sheetData>${filter}${dv}</worksheet>`;
 }
-export function buildXlsx(chapters, includeHidden) {
+export function buildXlsx(chapters, includeHidden, minimums = null) {
   const head = ['Ref', 'Chapter', 'Years', 'Type', 'No.', 'Title', 'Description', 'Expected level', ...(includeHidden ? ['Status'] : []), 'Reviewer decision', 'Suggested title', 'Suggested description', 'Suggested level', 'Reviewer comments'];
   const rows = [head];
   for (const c of chapters) {
@@ -105,12 +124,20 @@ export function buildXlsx(chapters, includeHidden) {
   const chapterRows = [['Chapter ref', 'Chapter', 'Years', 'Description', 'Knowledge points', 'Skills', ...(includeHidden ? ['Status'] : []), 'Reviewer comments']];
   chapters.forEach((c) => chapterRows.push([`C${c.id}`, c.title, years(c), c.description || '', c.knowledge.length, c.skills.length, ...(includeHidden ? [c.is_active ? 'Active' : 'Inactive'] : []), '']));
   const chaptersSheet = sheetXml(chapterRows, { widths: [11, 34, 11, 60, 10, 8, ...(includeHidden ? [9] : []), 50] });
-  const readme = sheetXml([['Cardiology Training Curriculum — external review'], [`Exported ${today()} · ${chapters.length} chapters`], [''], ...INSTRUCTIONS.map((t) => [t])], { widths: [120], header: true });
-  const sheets = [['How to review', readme], ['Curriculum items', itemsSheet], ['Chapters', chaptersSheet]];
+  const intro = [...(chapters.length ? INSTRUCTIONS : []), ...(minimums ? MIN_INSTRUCTIONS : [])];
+  const summary = [chapters.length ? `${chapters.length} chapters` : '', minimums ? 'yearly minimum requirements' : ''].filter(Boolean).join(' · ');
+  const readme = sheetXml([['Cardiology Training Curriculum — external review'], [`Exported ${today()} · ${summary}`], [''], ...intro.map((t) => [t])], { widths: [120], header: true });
+  const sheets = [['How to review', readme]];
+  if (chapters.length) sheets.push(['Curriculum items', itemsSheet], ['Chapters', chaptersSheet]);
+  if (minimums) {
+    const minRows = [['Year', 'Intervention', ...MODES.map(([, l]) => l), 'Timing notes', 'Reviewer decision', 'Suggested minimums', 'Reviewer comments']];
+    minimums.forEach((m) => minRows.push([m.year, m.name, ...MODES.map(([k]) => m.values[k] || 0), m.notes.join('; '), '', '', '']));
+    sheets.push(['Yearly minimums', sheetXml(minRows, { widths: [7, 30, 11, 12, 13, 11, 30, 14, 30, 50], validation: { range: `H2:H${minRows.length + 50}`, list: 'Keep,Edit,Remove,Add' } })]);
+  }
   const files = [
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
     ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([n], i) => `<sheet name="${xml(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${rows.length > 1 ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'Curriculum items'!$A$1:$${colName(head.length - 1)}$${rows.length}</definedName></definedNames>` : ''}</workbook>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([n], i) => `<sheet name="${xml(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${chapters.length && rows.length > 1 ? `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">'Curriculum items'!$A$1:$${colName(head.length - 1)}$${rows.length}</definedName></definedNames>` : ''}</workbook>`],
     ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D4963"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFB8C5D2"/></left><right style="thin"><color rgb="FFB8C5D2"/></right><top style="thin"><color rgb="FFB8C5D2"/></top><bottom style="thin"><color rgb="FFB8C5D2"/></bottom></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>'],
     ...sheets.map(([, x], i) => [`xl/worksheets/sheet${i + 1}.xml`, x]),
@@ -127,12 +154,12 @@ function table(head, rows, widths) {
   const border = '<w:top w:val="single" w:sz="4" w:color="B8C5D2"/><w:left w:val="single" w:sz="4" w:color="B8C5D2"/><w:bottom w:val="single" w:sz="4" w:color="B8C5D2"/><w:right w:val="single" w:sz="4" w:color="B8C5D2"/><w:insideH w:val="single" w:sz="4" w:color="B8C5D2"/><w:insideV w:val="single" w:sz="4" w:color="B8C5D2"/>';
   return `<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblLayout w:type="fixed"/><w:tblBorders>${border}</w:tblBorders><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid><w:tr><w:trPr><w:tblHeader/></w:trPr>${head.map((h, i) => cell(h, widths[i], true)).join('')}</w:tr>${rows.map((r) => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((v, i) => cell(v, widths[i], false)).join('')}</w:tr>`).join('')}</w:tbl>`;
 }
-export function buildDocx(chapters, includeHidden) {
+export function buildDocx(chapters, includeHidden, minimums = null) {
   const status = (i) => (includeHidden && !i.is_active ? ' [hidden]' : '');
   let body = para(run('Cardiology Training Curriculum', { b: true, size: 40, color: '081C35' }), { after: 60 })
-    + para(run(`Draft for external review · exported ${today()} · ${chapters.length} chapters`, { color: '64748B', size: 20 }), { after: 200 })
+    + para(run(`Draft for external review · exported ${today()} · ${[chapters.length ? `${chapters.length} chapters` : '', minimums ? 'yearly minimum requirements' : ''].filter(Boolean).join(' · ')}`, { color: '64748B', size: 20 }), { after: 200 })
     + para(run('How to review', { b: true, size: 24, color: '0D2D50' }), { after: 60 })
-    + INSTRUCTIONS.map((t) => para(run('• ' + t, { size: 20 }), { after: 40 })).join('')
+    + [...(chapters.length ? INSTRUCTIONS : []), ...(minimums ? MIN_INSTRUCTIONS : [])].map((t) => para(run('• ' + t, { size: 20 }), { after: 40 })).join('')
     + para(run('You can also turn on Track Changes (Review → Track Changes) and edit the text directly.', { size: 20, i: true }), { after: 240 });
   // Landscape A4 usable width ≈ 15398 dxa (16838 − 2 × 720 margins).
   const kW = [900, 6000, 3998, 4500];
@@ -153,6 +180,23 @@ export function buildDocx(chapters, includeHidden) {
       : para(run('No skills.', { i: true, size: 20 }));
     if (idx < chapters.length - 1) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
   });
+  if (minimums) {
+    if (chapters.length) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    body += para(run('Yearly minimum requirements', { b: true, size: 30, color: '081C35' }), { style: 'Heading1', after: 60, keep: true });
+    body += para(run('Minimum number of verified E-logbook cases a resident must reach in each year before advancing. The four categories are counted separately.', { size: 20, color: '475569' }), { after: 120 });
+    const mW = [3400, 1500, 1700, 1800, 1500, 5498];
+    [...new Set(minimums.map((m) => m.year))].forEach((year) => {
+      const rows = minimums.filter((m) => m.year === year);
+      const set = rows.filter((m) => MODES.some(([k]) => m.values[k] > 0));
+      const none = rows.filter((m) => !set.includes(m)).map((m) => m.name);
+      body += para(run(`Year ${year}`, { b: true, size: 24, color: '0D2D50' }), { style: 'Heading2', after: 60, keep: true });
+      body += set.length
+        ? table(['Intervention', ...MODES.map(([, l]) => l), 'Reviewer comments / suggested numbers'], set.map((m) => [m.name + (m.notes.length ? `\n${m.notes.join('; ')}` : ''), ...MODES.map(([k]) => (m.values[k] ? String(m.values[k]) : '—')), '']), mW)
+        : para(run('No minimums set for this year.', { i: true, size: 20 }));
+      if (none.length) body += para(run(`No minimum this year: ${none.join(', ')}.`, { size: 18, color: '64748B', i: true }), { after: 160 });
+      else body += para('', { after: 160 });
+    });
+  }
   body += para(run('Additional comments / new items to propose:', { b: true, size: 22 }), { after: 400 });
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720" w:header="400" w:footer="400" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="20"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="1"/></w:pPr></w:style></w:styles>`;
@@ -203,12 +247,38 @@ function enhanceForm(form) {
       <label class="cre-format"><input type="radio" name="cre_format" value="pdf" checked><span><b>PDF</b><small>Print-ready, read-only</small></span></label>
       <label class="cre-format"><input type="radio" name="cre_format" value="docx"><span><b>Word (.docx)</b><small>Editable, with a reviewer comments column</small></span></label>
       <label class="cre-format"><input type="radio" name="cre_format" value="xlsx"><span><b>Excel (.xlsx)</b><small>One row per item, with decision and comment columns</small></span></label>
-    </div>${owner ? '<div class="cre-options"><label><input type="checkbox" name="cre_hidden"> Include hidden items and inactive chapters (marked as such)</label></div>' : ''}`;
+    </div>${owner ? '<div class="cre-options cre-word-excel"><label><input type="checkbox" name="cre_minimums" checked> Include yearly minimum requirements (Word and Excel)</label><label><input type="checkbox" name="cre_hidden"> Include hidden items and inactive chapters (marked as such)</label></div>' : ''}`;
   (intro || form.querySelector('.curriculum-export-tools'))?.after(...box.childNodes);
   const submit = form.querySelector('.actions button:not([type="button"])');
   const label = () => { const f = form.querySelector('input[name="cre_format"]:checked')?.value; if (submit) submit.textContent = f === 'docx' ? 'Download Word file' : f === 'xlsx' ? 'Download Excel file' : 'Export selected chapters'; };
   form.addEventListener('change', (e) => { if (e.target.name === 'cre_format') label(); });
 }
+
+// Admin "Minimum requirements" page: export all years as Word or Excel.
+function enhanceMinimumsPage(root = document) {
+  const form = root.querySelector?.('#ownerLogbookRequirementsForm') || (root.id === 'ownerLogbookRequirementsForm' ? root : null);
+  if (!form || document.querySelector('[data-cre-minimums]')) return;
+  const actions = document.querySelector('.inline-actions') || form.parentElement;
+  const wrap = document.createElement('span');
+  wrap.style.display = 'contents';
+  wrap.innerHTML = '<button type="button" class="btn secondary" data-cre-minimums="xlsx">Export all years (Excel)</button><button type="button" class="btn secondary" data-cre-minimums="docx">Export all years (Word)</button>';
+  actions.prepend(...wrap.childNodes);
+}
+document.addEventListener('click', async (event) => {
+  const btn = event.target.closest?.('[data-cre-minimums]');
+  if (!btn) return;
+  event.preventDefault();
+  const label = btn.textContent; btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    const minimums = await loadMinimums();
+    const stamp = today();
+    if (btn.dataset.creMinimums === 'docx') download(buildDocx([], false, minimums), `yearly-minimums-review-${stamp}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    else download(buildXlsx([], false, minimums), `yearly-minimums-review-${stamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  } catch (error) {
+    console.error('[curriculum-review-export]', error);
+    alert('Could not export the minimum requirements: ' + (error?.message || error));
+  } finally { btn.disabled = false; btn.textContent = label; }
+});
 
 // Rename the old "Export curriculum PDF" buttons now that more formats exist.
 function relabelButtons(root = document) {
@@ -220,6 +290,7 @@ new MutationObserver((mutations) => {
     if (n.nodeType !== 1) continue;
     if (n.id === FORM_ID) enhanceForm(n); else enhanceForm(n.querySelector?.(`#${FORM_ID}`));
     relabelButtons(n);
+    enhanceMinimumsPage(n);
   }
 }).observe(document.documentElement, { childList: true, subtree: true });
 relabelButtons();
@@ -236,14 +307,15 @@ window.addEventListener('submit', async (event) => {
   const ids = fd.getAll('chapter_ids').map(Number).filter(Boolean);
   if (!ids.length) return alert('Choose at least one chapter.');
   const includeHidden = fd.get('cre_hidden') === 'on';
+  const withMinimums = fd.get('cre_minimums') === 'on';
   const submit = form.querySelector('.actions button:not([type="button"])');
   const before = submit?.textContent;
   if (submit) { submit.disabled = true; submit.textContent = 'Preparing…'; }
   try {
-    const chapters = await loadCurriculum(ids, includeHidden);
+    const [chapters, minimums] = await Promise.all([loadCurriculum(ids, includeHidden), withMinimums ? loadMinimums() : null]);
     const stamp = today();
-    if (format === 'docx') download(buildDocx(chapters, includeHidden), `curriculum-review-${stamp}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-    else download(buildXlsx(chapters, includeHidden), `curriculum-review-${stamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    if (format === 'docx') download(buildDocx(chapters, includeHidden, minimums), `curriculum-review-${stamp}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    else download(buildXlsx(chapters, includeHidden, minimums), `curriculum-review-${stamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     form.closest('dialog')?.close();
   } catch (error) {
     console.error('[curriculum-review-export]', error);
