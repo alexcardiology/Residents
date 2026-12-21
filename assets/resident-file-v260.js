@@ -570,6 +570,7 @@ document.addEventListener(
   (event) => {
     const trigger = event.target.closest("[data-directory-resident]");
     if (!trigger || trigger.closest(".rf-dialog")) return;
+    if (selectState.on && trigger.closest("#residentDirectoryGrid")) return; // handled by select mode
     const row = window.residentDirectoryRows?.get(String(trigger.dataset.directoryResident));
     if (!row) return; // let app.js handle anything we cannot resolve
     event.preventDefault();
@@ -588,15 +589,32 @@ const SUBTITLE_OLD = "Select a resident to open their profile card.";
 /* ------------------------------------------- directory grouped by year */
 
 const YEAR_ORDER = ["1", "2", "3", "4", "5", "6", "7"];
+const COLLAPSE_KEY = "residentsDirectoryCollapsedV300";
 const yearTitle = (year) => (year === "6" ? "Visitor residents" : year === "7" ? "Fellows" : `Year ${year}`);
+const canUpgrade = (year) => ["1", "2", "3", "4"].includes(String(year));
+const selectState = { on: false, ids: new Set(), confirming: false, busy: false };
 
-function groupDirectoryByYear() {
-  const grid = document.getElementById("residentDirectoryGrid");
-  if (!grid || grid.dataset.rfGrouped) return;
-  const cards = [...grid.querySelectorAll(":scope > .resident-directory-card")];
-  if (!cards.length) return;
-  grid.dataset.rfGrouped = "1";
-  grid.classList.add("rf-grouped");
+const loadCollapsed = () => {
+  try { return new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "[]")); } catch { return new Set(); }
+};
+const saveCollapsed = (set) => {
+  try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...set])); } catch { /* ignore */ }
+};
+const CHEVRON = '<svg class="rf-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+function toast(message) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = message;
+  el.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { el.style.display = "none"; }, 4000);
+}
+
+function buildYearSections(grid) {
+  const cards = [...grid.querySelectorAll(".resident-directory-card")];
+  grid.querySelectorAll(".rf-year-group").forEach((section) => section.remove());
+  const collapsed = loadCollapsed();
   const byYear = new Map();
   cards.forEach((card) => {
     const year = String(card.dataset.directoryYear || "");
@@ -609,21 +627,207 @@ function groupDirectoryByYear() {
   });
   const frag = document.createDocumentFragment();
   years.forEach((year) => {
-    const list = byYear.get(year);
+    const list = byYear.get(year).sort((a, b) => (a.title || a.textContent).trim().localeCompare((b.title || b.textContent).trim()));
     const section = document.createElement("section");
-    section.className = `rf-year-group ${yearClass(year)}`;
+    const isCollapsed = collapsed.has(year);
+    section.className = `rf-year-group ${yearClass(year)}${isCollapsed ? " is-collapsed" : ""}`;
     section.dataset.rfYear = year;
-    section.innerHTML = `<header class="rf-year-head"><span class="rf-year-mark"></span><h3>${esc(yearTitle(year))}</h3><span class="rf-year-count" data-rf-year-count>${list.length}</span></header><div class="rf-year-grid"></div>`;
+    section.innerHTML = `<div class="rf-year-head">
+        <button type="button" class="rf-year-toggle" data-rf-year-toggle aria-expanded="${!isCollapsed}">${CHEVRON}<span class="rf-year-mark"></span><h3>${esc(yearTitle(year))}</h3><span class="rf-year-count" data-rf-year-count>${list.length}</span></button>
+        ${canUpgrade(year) ? `<button type="button" class="rf-year-selectall" data-rf-select-year="${esc(year)}">Select all</button>` : ""}
+      </div><div class="rf-year-grid"></div>`;
     const inner = section.querySelector(".rf-year-grid");
     list.forEach((card) => {
       const name = card.querySelector(".resident-directory-copy b");
       if (name && !card.title) card.title = name.textContent;
+      if (!card.querySelector(".rf-check-box")) card.insertAdjacentHTML("afterbegin", '<span class="rf-check-box" aria-hidden="true"></span>');
       inner.appendChild(card);
     });
     frag.appendChild(section);
   });
   grid.appendChild(frag);
+}
+
+function ensureUpgradeToolbar(grid) {
+  if (viewer?.role !== "owner") return;
+  const panel = grid.closest(".resident-directory-panel") || grid.parentElement;
+  if (panel.querySelector(".rf-upgrade-bar")) return;
+  const toolbar = panel.querySelector(".resident-directory-toolbar");
+  const bar = document.createElement("div");
+  bar.className = "rf-upgrade-bar";
+  bar.innerHTML = `<button type="button" class="rf-upgrade-start" data-rf-select-mode>⬆ Upgrade residents to next year</button>
+    <div class="rf-upgrade-actions" hidden>
+      <span class="rf-upgrade-info" data-rf-selected-label>Select residents (Year 1 to 4)</span>
+      <button type="button" class="rf-upgrade-go" data-rf-upgrade disabled>Upgrade</button>
+      <button type="button" class="rf-upgrade-cancel" data-rf-select-cancel>Cancel</button>
+    </div>`;
+  (toolbar || grid).insertAdjacentElement(toolbar ? "afterend" : "beforebegin", bar);
+}
+
+function renderSelection() {
+  const grid = document.getElementById("residentDirectoryGrid");
+  if (!grid) return;
+  grid.classList.toggle("rf-selecting", selectState.on);
+  grid.querySelectorAll(".resident-directory-card").forEach((card) => {
+    const id = String(card.dataset.directoryResident);
+    card.classList.toggle("is-selected", selectState.ids.has(id));
+    card.classList.toggle("rf-not-upgradable", !canUpgrade(card.dataset.directoryYear));
+  });
+  const bar = document.querySelector(".rf-upgrade-bar");
+  if (!bar) return;
+  bar.classList.toggle("is-active", selectState.on);
+  bar.querySelector("[data-rf-select-mode]").hidden = selectState.on;
+  bar.querySelector(".rf-upgrade-actions").hidden = !selectState.on;
+  const n = selectState.ids.size;
+  const label = bar.querySelector("[data-rf-selected-label]");
+  const go = bar.querySelector("[data-rf-upgrade]");
+  label.textContent = n ? `${n} resident${n === 1 ? "" : "s"} selected` : "Tap residents to select them (Year 1 to 4)";
+  go.disabled = !n || selectState.busy;
+  go.classList.toggle("is-confirm", selectState.confirming);
+  go.textContent = selectState.busy ? "Upgrading…" : selectState.confirming ? `Confirm: move ${n} up one year` : `Upgrade ${n || ""} to next year`.replace("  ", " ");
+}
+
+function applyYearChange(ids, step) {
+  ids.forEach((id) => {
+    const row = window.residentDirectoryRows?.get(String(id));
+    if (row) row.residency_year = Number(row.residency_year) + step;
+    document.querySelectorAll(`.resident-directory-card[data-directory-resident="${CSS.escape(String(id))}"]`).forEach((card) => {
+      const year = Number(card.dataset.directoryYear) + step;
+      card.dataset.directoryYear = String(year);
+      card.className = card.className.replace(/\byear-(\d|visitor|fellow)\b/, yearClass(year));
+      const chip = card.querySelector(".year-chip");
+      if (chip) { chip.className = `year-chip ${yearClass(year)}`; chip.textContent = `Year ${year}`; }
+    });
+  });
+  const grid = document.getElementById("residentDirectoryGrid");
+  if (grid) { buildYearSections(grid); renderSelection(); syncYearGroups(); }
+}
+
+async function runUpgrade(ids, step) {
+  const { data, error } = await sb.rpc("owner_promote_residents_v300", { p_resident_ids: ids, p_step: step });
+  if (error) throw error;
+  const moved = (data?.moved_ids || []).map(String);
+  applyYearChange(moved, step);
+  return { moved, skipped: data?.skipped || 0 };
+}
+
+function showUndo(moved) {
+  const bar = document.querySelector(".rf-upgrade-bar");
+  if (!bar) return;
+  bar.querySelector(".rf-upgrade-undo")?.remove();
+  const note = document.createElement("div");
+  note.className = "rf-upgrade-undo";
+  note.innerHTML = `<span>✓ ${moved.length} resident${moved.length === 1 ? "" : "s"} moved up one year.</span><button type="button" data-rf-undo>Undo</button>`;
+  note.querySelector("[data-rf-undo]").addEventListener("click", async (event) => {
+    event.currentTarget.disabled = true;
+    try {
+      const { moved: back } = await runUpgrade(moved, -1);
+      note.innerHTML = `<span>Undone: ${back.length} resident${back.length === 1 ? "" : "s"} moved back.</span>`;
+      setTimeout(() => note.remove(), 4000);
+    } catch (error) {
+      toast(`Undo failed: ${error.message || error}`);
+      event.currentTarget.disabled = false;
+    }
+  });
+  bar.appendChild(note);
+}
+
+function exitSelectMode() {
+  selectState.on = false;
+  selectState.ids.clear();
+  selectState.confirming = false;
+  renderSelection();
+}
+
+document.addEventListener(
+  "click",
+  async (event) => {
+    const grid = document.getElementById("residentDirectoryGrid");
+    if (!grid) return;
+    const toggle = event.target.closest("[data-rf-year-toggle]");
+    if (toggle && grid.contains(toggle)) {
+      const section = toggle.closest(".rf-year-group");
+      const collapsed = loadCollapsed();
+      const now = !section.classList.contains("is-collapsed");
+      section.classList.toggle("is-collapsed", now);
+      toggle.setAttribute("aria-expanded", String(!now));
+      if (now) collapsed.add(section.dataset.rfYear); else collapsed.delete(section.dataset.rfYear);
+      saveCollapsed(collapsed);
+      return;
+    }
+    if (event.target.closest("[data-rf-select-mode]")) {
+      selectState.on = true;
+      selectState.confirming = false;
+      document.querySelector(".rf-upgrade-undo")?.remove();
+      return renderSelection();
+    }
+    if (event.target.closest("[data-rf-select-cancel]")) return exitSelectMode();
+    const all = event.target.closest("[data-rf-select-year]");
+    if (all && grid.contains(all)) {
+      if (!selectState.on) selectState.on = true;
+      const cards = [...all.closest(".rf-year-group").querySelectorAll(".resident-directory-card:not([hidden])")];
+      const ids = cards.map((c) => String(c.dataset.directoryResident));
+      const every = ids.every((id) => selectState.ids.has(id));
+      ids.forEach((id) => (every ? selectState.ids.delete(id) : selectState.ids.add(id)));
+      selectState.confirming = false;
+      all.closest(".rf-year-group").classList.remove("is-collapsed");
+      return renderSelection();
+    }
+    const go = event.target.closest("[data-rf-upgrade]");
+    if (go) {
+      if (!selectState.ids.size || selectState.busy) return;
+      if (!selectState.confirming) { selectState.confirming = true; return renderSelection(); }
+      selectState.busy = true;
+      renderSelection();
+      try {
+        const { moved, skipped } = await runUpgrade([...selectState.ids], 1);
+        exitSelectMode();
+        showUndo(moved);
+        if (skipped) toast(`${skipped} selected resident${skipped === 1 ? " was" : "s were"} not moved (only Year 1 to 4 can move up).`);
+      } catch (error) {
+        toast(`Upgrade failed: ${error.message || error}`);
+      } finally {
+        selectState.busy = false;
+        renderSelection();
+      }
+    }
+  },
+);
+
+// In select mode a card click selects instead of opening the file.
+document.addEventListener(
+  "click",
+  (event) => {
+    if (!selectState.on) return;
+    const card = event.target.closest("#residentDirectoryGrid .resident-directory-card");
+    if (!card) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!canUpgrade(card.dataset.directoryYear)) return toast("Only Year 1 to 4 residents can move up a year.");
+    const id = String(card.dataset.directoryResident);
+    if (selectState.ids.has(id)) selectState.ids.delete(id); else selectState.ids.add(id);
+    selectState.confirming = false;
+    renderSelection();
+  },
+  true,
+);
+
+async function groupDirectoryByYear() {
+  const grid = document.getElementById("residentDirectoryGrid");
+  if (!grid || grid.dataset.rfGrouped) return;
+  if (!grid.querySelector(".resident-directory-card")) return;
+  grid.dataset.rfGrouped = "1";
+  grid.classList.add("rf-grouped");
+  selectState.on = false;
+  selectState.ids.clear();
+  selectState.confirming = false;
+  buildYearSections(grid);
   syncYearGroups();
+  await loadViewer();
+  if (document.body.contains(grid)) {
+    ensureUpgradeToolbar(grid);
+    renderSelection();
+  }
 }
 
 function syncYearGroups() {
