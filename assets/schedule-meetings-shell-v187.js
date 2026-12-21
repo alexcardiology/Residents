@@ -20,7 +20,7 @@ function renameScheduleNav(){
   if(!n)return false;
   const wanted='Schedule and Meetings';
   const badge=n.querySelector('.nav-badge');
-  const label=n.querySelector('span:not(.nav-badge)');
+  const label=n.querySelector('span:not(.nav-badge):not(.sb-ico):not(.sb-badge):not([data-sb-emoji])');
   if(label){
     if(label.textContent!==wanted)label.textContent=wanted;
   }else if(badge){
