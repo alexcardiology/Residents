@@ -585,12 +585,71 @@ document.addEventListener(
 
 // Update the page subtitle so it matches the new behaviour.
 const SUBTITLE_OLD = "Select a resident to open their profile card.";
+/* ------------------------------------------- directory grouped by year */
+
+const YEAR_ORDER = ["1", "2", "3", "4", "5", "6", "7"];
+const yearTitle = (year) => (year === "6" ? "Visitor residents" : year === "7" ? "Fellows" : `Year ${year}`);
+
+function groupDirectoryByYear() {
+  const grid = document.getElementById("residentDirectoryGrid");
+  if (!grid || grid.dataset.rfGrouped) return;
+  const cards = [...grid.querySelectorAll(":scope > .resident-directory-card")];
+  if (!cards.length) return;
+  grid.dataset.rfGrouped = "1";
+  grid.classList.add("rf-grouped");
+  const byYear = new Map();
+  cards.forEach((card) => {
+    const year = String(card.dataset.directoryYear || "");
+    if (!byYear.has(year)) byYear.set(year, []);
+    byYear.get(year).push(card);
+  });
+  const years = [...byYear.keys()].sort((a, b) => {
+    const ia = YEAR_ORDER.indexOf(a), ib = YEAR_ORDER.indexOf(b);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+  const frag = document.createDocumentFragment();
+  years.forEach((year) => {
+    const list = byYear.get(year);
+    const section = document.createElement("section");
+    section.className = `rf-year-group ${yearClass(year)}`;
+    section.dataset.rfYear = year;
+    section.innerHTML = `<header class="rf-year-head"><span class="rf-year-mark"></span><h3>${esc(yearTitle(year))}</h3><span class="rf-year-count" data-rf-year-count>${list.length}</span></header><div class="rf-year-grid"></div>`;
+    const inner = section.querySelector(".rf-year-grid");
+    list.forEach((card) => {
+      const name = card.querySelector(".resident-directory-copy b");
+      if (name && !card.title) card.title = name.textContent;
+      inner.appendChild(card);
+    });
+    frag.appendChild(section);
+  });
+  grid.appendChild(frag);
+  syncYearGroups();
+}
+
+function syncYearGroups() {
+  document.querySelectorAll("#residentDirectoryGrid .rf-year-group").forEach((section) => {
+    const visible = section.querySelectorAll(".resident-directory-card:not([hidden])").length;
+    section.hidden = visible === 0;
+    const count = section.querySelector("[data-rf-year-count]");
+    if (count) count.textContent = visible;
+  });
+}
+
+// app.js filters by toggling [hidden] on cards; re-count sections afterwards.
+const resync = (event) => {
+  if (event.target?.id === "residentDirectorySearch" || event.target?.id === "residentDirectoryYear") queueMicrotask(syncYearGroups);
+};
+document.addEventListener("input", resync);
+document.addEventListener("change", resync);
+
 const content = document.getElementById("content");
 if (content) {
   new MutationObserver(() => {
     const p = content.querySelector(":scope > .lead p");
     if (p && p.textContent.includes(SUBTITLE_OLD)) p.textContent = p.textContent.replace(SUBTITLE_OLD, "Select a resident to open their full file.");
+    groupDirectoryByYear();
   }).observe(content, { childList: true });
+  groupDirectoryByYear();
 }
 
 sb.auth.onAuthStateChange?.(() => {

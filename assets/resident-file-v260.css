@@ -275,3 +275,41 @@ section[data-rf-pane="minimums"] .rf-min-list { background: #fff; border: 1px so
   .rf-table td small { display: inline; }
 }
 .rf-table tr[hidden] { display: none !important; }
+
+/* ---------- Residents directory: compact cards grouped by year */
+.resident-directory-grid.rf-grouped { display: grid; grid-template-columns: 1fr; gap: 22px; }
+.rf-year-group { --yc: #6d28d9; --yb: #ede9fe; }
+.rf-year-group.year-2 { --yc: #166534; --yb: #dcfce7; }
+.rf-year-group.year-3 { --yc: #173b78; --yb: #dbeafe; }
+.rf-year-group.year-4 { --yc: #92400e; --yb: #fef3c7; }
+.rf-year-group.year-5 { --yc: #9f1239; --yb: #ffe4e6; }
+.rf-year-group.year-visitor { --yc: #0f766e; --yb: #ccfbf1; }
+.rf-year-group.year-fellow { --yc: #334155; --yb: #e2e8f0; }
+.rf-year-group[hidden] { display: none; }
+.rf-year-head { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.rf-year-mark { width: 4px; height: 20px; border-radius: 4px; background: var(--yc); }
+.rf-year-head h3 { margin: 0; font-size: 16px; color: var(--ink, #122033); }
+.rf-year-count { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; color: var(--yc); background: var(--yb); }
+.rf-year-head::after { content: ""; flex: 1; height: 1px; background: var(--line, #dce4ed); margin-left: 4px; }
+.rf-year-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+
+.rf-grouped .resident-directory-card {
+  flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px;
+  padding: 10px 12px; border-radius: 14px; text-align: left;
+  box-shadow: none; border-left: 3px solid var(--yc);
+}
+.rf-grouped .resident-directory-card:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(8, 28, 53, .08); border-color: var(--yc); }
+.rf-grouped .resident-directory-avatar {
+  width: 42px; height: 42px; flex: none; font-size: 16px; font-weight: 800; border-width: 0;
+  color: var(--yc); background: var(--yb); box-shadow: none !important;
+}
+.rf-grouped .resident-directory-copy { align-items: flex-start; gap: 2px; }
+.rf-grouped .resident-directory-copy b { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rf-grouped .resident-directory-copy .year-chip { display: none; }
+.rf-grouped .assigned-mini-label { font-size: 11px; }
+@media (max-width: 520px) {
+  .rf-year-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rf-grouped .resident-directory-card { padding: 8px 9px; gap: 9px; }
+  .rf-grouped .resident-directory-avatar { width: 34px; height: 34px; font-size: 14px; }
+  .rf-grouped .resident-directory-copy b { font-size: 13px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+}
