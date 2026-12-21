@@ -28,7 +28,7 @@ function normalizeScheduleNav(){
   const n=scheduleNav();
   if(!n)return;
   const badge=n.querySelector(".nav-badge");
-  const label=n.querySelector("span:not(.nav-badge)");
+  const label=n.querySelector("span:not(.nav-badge):not(.sb-ico):not(.sb-badge):not([data-sb-emoji])");
   if(label)label.textContent="Schedule and Meetings";
   else if(badge)n.insertAdjacentHTML("afterbegin","<span>Schedule and Meetings</span>");
   else n.textContent="Schedule and Meetings";

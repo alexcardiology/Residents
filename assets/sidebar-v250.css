@@ -486,3 +486,6 @@ html .shell > aside.sb-v250 #nav .audit-hierarchy-nav::after {
   html.sb-collapsed .shell > aside.sb-v250 #nav .audit-hierarchy-nav::after { display: none !important; }
   html.sb-collapsed .shell > aside.sb-v250 #nav .el-medico-nav-label { gap: 0 !important; justify-content: center; }
 }
+
+/* v280: the icon slot never shows text, even if another module writes into it. */
+html .shell > aside.sb-v250 .sb-ico { overflow: hidden; font-size: 0; line-height: 0; }

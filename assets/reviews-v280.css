@@ -1,0 +1,344 @@
+/* Reviews & penalties v280 — compact workspace. Uses the theme variables so
+   it follows the blue (residents/assessors) and burgundy (Admin) themes. */
+
+/* ---------------------------------------------------------------- header */
+#content.rp280-page > .lead { margin: 0 0 14px; padding: 0; min-height: 0; }
+/* The header bar already shows the page name, so only the one-line intro stays. */
+#content.rp280-page > .lead h2 { display: none; }
+#content.rp280-page > .lead p { margin: 0; font-size: .86rem; line-height: 1.4; color: var(--muted); max-width: 90ch; }
+
+/* ------------------------------------------------------------- workspace */
+.review-workspace.rp280 {
+  padding: 0;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, .04);
+}
+
+/* Tabs: one slim, wrapping pill bar that sticks under the header. */
+.review-workspace.rp280 .review-workspace-tabs.rp280-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+  background: color-mix(in srgb, var(--bg, #f6f8fb) 80%, #fff);
+  backdrop-filter: blur(8px);
+}
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 36px;
+  height: auto;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 750;
+  line-height: 1.1;
+  white-space: nowrap;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab:hover { background: #fff; color: var(--ink, #0f172a); border-color: var(--line); }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--navy) 25%, transparent);
+}
+.review-workspace.rp280 .rp280-ico { display: inline-grid; place-items: center; flex: 0 0 auto; opacity: .8; }
+.review-workspace.rp280 .review-workspace-tab.active .rp280-ico { opacity: 1; }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab small {
+  min-width: 20px;
+  margin: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  color: inherit;
+  -webkit-text-fill-color: currentColor;
+  font-size: .7rem;
+  font-weight: 800;
+  line-height: 1.35;
+  text-align: center;
+}
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab small.rp280-word { text-transform: uppercase; letter-spacing: .04em; font-size: .62rem; }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.active small { background: rgba(255, 255, 255, .2); color: #fff; }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.rp280-hot small { background: #e0314b; color: #fff; -webkit-text-fill-color: #fff; box-shadow: 0 0 0 3px rgba(224, 49, 75, .14); }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.active.rp280-hot small { box-shadow: 0 0 0 2px rgba(255, 255, 255, .35); }
+/* Complaint tab: keep its hint, but on one line. */
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.complaint-tab { flex-direction: row; min-height: 36px; gap: 7px; }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.complaint-tab .complaint-tab-main { gap: 7px; }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.complaint-tab em { font-size: .7rem; font-weight: 700; color: var(--blue); }
+.review-workspace.rp280 .rp280-tabs .review-workspace-tab.complaint-tab.active em { color: rgba(255, 255, 255, .85); -webkit-text-fill-color: rgba(255, 255, 255, .85); }
+
+.review-workspace.rp280 .review-workspace-panel { padding: 16px; }
+.review-workspace.rp280 .review-section-heading { margin-bottom: 12px; gap: 12px; align-items: center; }
+.review-workspace.rp280 .review-section-heading h2 { margin: 2px 0 3px; font-size: 1.08rem; }
+.review-workspace.rp280 .review-section-heading p { font-size: .84rem; line-height: 1.4; }
+
+/* ------------------------------------------------- danger zone (bottom) */
+.review-workspace.rp280 .admin-record-toolbar.rp280-danger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 9px 12px;
+  border: 1px dashed #efc2cb;
+  border-radius: 12px;
+  background: #fffafb;
+}
+.review-workspace.rp280 .rp280-danger-ico { color: #c0293f; display: inline-grid; place-items: center; flex: 0 0 auto; }
+.review-workspace.rp280 .admin-record-toolbar.rp280-danger > div { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.review-workspace.rp280 .admin-record-toolbar.rp280-danger .eyebrow { display: none; }
+.review-workspace.rp280 .admin-record-toolbar.rp280-danger b { font-size: .86rem; }
+.review-workspace.rp280 .admin-record-toolbar.rp280-danger small { font-size: .78rem; }
+.review-workspace.rp280 .admin-record-toolbar.rp280-danger .admin-reset-button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid #e3a3af;
+  border-radius: 9px;
+  background: #fff;
+  color: #b3203a;
+  -webkit-text-fill-color: #b3203a;
+  font-size: .8rem;
+  font-weight: 800;
+  box-shadow: none;
+}
+.review-workspace.rp280 .admin-record-toolbar.rp280-danger .admin-reset-button:hover { background: #b3203a; color: #fff; -webkit-text-fill-color: #fff; border-color: #b3203a; }
+
+/* ----------------------------------------------------------- review table */
+.review-workspace.rp280 .review-table-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.review-workspace.rp280 .review-table-card .panel-heading { display: none; }
+
+.review-workspace.rp280 .rp280-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.review-workspace.rp280 .rp280-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 4px 11px 4px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink, #1e293b);
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: none;
+}
+.review-workspace.rp280 .rp280-chip b {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 14%, transparent);
+  font-size: .74rem;
+  text-align: center;
+}
+.review-workspace.rp280 .rp280-chip.good b { background: #dcf3e8; color: #0f7a50; }
+.review-workspace.rp280 .rp280-chip.bad b { background: #fde2e6; color: #b32941; }
+.review-workspace.rp280 .rp280-chip.warn b { background: #fff1d6; color: #9a5b00; }
+.review-workspace.rp280 .rp280-chip.purple b { background: #efe7fe; color: #6d28d9; }
+.review-workspace.rp280 .rp280-chip:hover { border-color: color-mix(in srgb, var(--navy) 40%, var(--line)); }
+.review-workspace.rp280 .rp280-chip.is-on { border-color: var(--navy); background: var(--navy); color: #fff; -webkit-text-fill-color: #fff; }
+.review-workspace.rp280 .rp280-chip.is-on b { background: rgba(255, 255, 255, .22); color: #fff; }
+
+.review-workspace.rp280 .review-table-filters {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.6fr) repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.review-workspace.rp280 .review-table-filters input,
+.review-workspace.rp280 .review-table-filters select,
+.review-workspace.rp280 .penalty-table-tools input,
+.review-workspace.rp280 .penalty-table-tools select {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: .84rem;
+}
+.review-workspace.rp280 .review-table-filters input[type="search"],
+.review-workspace.rp280 .penalty-table-tools input[type="search"] {
+  padding-left: 32px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center;
+}
+.review-workspace.rp280 .penalty-table-tools { gap: 6px; margin-bottom: 10px; }
+
+.review-workspace.rp280 .table-scroll {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: auto;
+  max-height: min(70vh, 900px);
+}
+.review-workspace.rp280 .review-data-table { min-width: 1040px; border-collapse: separate; border-spacing: 0; }
+.review-workspace.rp280 .review-data-table thead th,
+.review-workspace.rp280 .penalty-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 9px 10px;
+  font-size: .68rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.review-workspace.rp280 .review-data-table td,
+.review-workspace.rp280 .penalty-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  font-size: .84rem;
+  vertical-align: top;
+}
+.review-workspace.rp280 .review-data-table tbody tr:last-child td { border-bottom: 0; }
+.review-workspace.rp280 .review-data-table tbody tr:hover td,
+.review-workspace.rp280 .penalty-table tbody tr:hover td { background: color-mix(in srgb, var(--navy) 3%, #fff); }
+.review-workspace.rp280 .review-data-row td:first-child { box-shadow: inset 3px 0 0 #2fa774; }
+.review-workspace.rp280 .review-data-row.rp280-bad td:first-child { box-shadow: inset 3px 0 0 #d9415a; }
+.review-workspace.rp280 .review-data-table td[data-label="Resident"] b { white-space: nowrap; }
+.review-workspace.rp280 .review-data-table td[data-label="Date"] { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.review-workspace.rp280 .review-data-table .tag { padding: 2px 8px; font-size: .7rem; }
+.review-workspace.rp280 .review-table-tone {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: .74rem;
+}
+.review-workspace.rp280 .review-table-tone.positive { background: #e3f6ed; }
+.review-workspace.rp280 .review-table-tone.negative { background: #fde6ea; }
+.review-workspace.rp280 .review-table-comment { min-width: 260px; max-width: 440px; line-height: 1.45; }
+.review-workspace.rp280 .review-table-comment.rp280-clamp { cursor: pointer; }
+.review-workspace.rp280 .review-table-comment.rp280-clamp:not(.rp280-open) .rp280-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.review-workspace.rp280 .review-data-table .table-row-actions { min-width: 0; gap: 4px; flex-wrap: nowrap; }
+.review-workspace.rp280 .review-data-table .table-row-actions .btn,
+.review-workspace.rp280 .penalty-table .btn.small {
+  min-height: 28px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: .74rem;
+  white-space: nowrap;
+}
+.review-workspace.rp280 .mail-empty,
+.review-workspace.rp280 .panel-empty { padding: 22px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; color: var(--muted); }
+
+/* ------------------------------------------------------------ settings */
+.review-workspace.rp280 .penalty-config-grid { gap: 12px; }
+.review-workspace.rp280 .penalty-config-grid section { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.review-workspace.rp280 .penalty-config-grid .table td,
+.review-workspace.rp280 .penalty-config-grid .table th { padding: 7px 8px; font-size: .82rem; }
+
+/* -------------------------------------------------------------- mobile */
+@media (max-width: 760px) {
+  #content.rp280-page > .lead p { display: none; }
+  .review-workspace.rp280 { border-radius: 14px; }
+  .review-workspace.rp280 .review-workspace-tabs.rp280-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 7px;
+    border-radius: 14px 14px 0 0;
+    scroll-snap-type: x proximity;
+  }
+  .review-workspace.rp280 .review-workspace-tabs.rp280-tabs::-webkit-scrollbar { display: none; }
+  .review-workspace.rp280 .rp280-tabs .review-workspace-tab { scroll-snap-align: start; font-size: .82rem; }
+  .review-workspace.rp280 .rp280-tabs .review-workspace-tab.complaint-tab em { display: none; }
+  .review-workspace.rp280 .review-workspace-panel { padding: 12px; }
+  .review-workspace.rp280 .review-table-filters { grid-template-columns: 1fr 1fr; }
+  .review-workspace.rp280 .review-table-filters input[type="search"] { grid-column: 1 / -1; }
+  .review-workspace.rp280 .admin-record-toolbar.rp280-danger { flex-wrap: wrap; }
+  .review-workspace.rp280 .admin-record-toolbar.rp280-danger .admin-reset-button { width: auto; margin-left: auto; }
+  .review-workspace.rp280 .table-scroll { max-height: none; }
+  .review-workspace.rp280 .review-table-filters select:last-child:nth-child(even) { grid-column: 1 / -1; }
+  .review-workspace.rp280 .admin-record-toolbar.rp280-danger small { display: none; }
+
+  /* Review rows become compact cards on phones. */
+  .review-workspace.rp280 .review-table-card .table-scroll { border: 0; border-radius: 0; overflow: visible; }
+  .review-workspace.rp280 .review-data-table { min-width: 0; display: block; }
+  .review-workspace.rp280 .review-data-table thead { display: none; }
+  .review-workspace.rp280 .review-data-table tbody { display: grid; gap: 8px; }
+  .review-workspace.rp280 .review-data-table tr.review-data-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 10px;
+    padding: 10px 12px 10px 14px;
+    border: 1px solid var(--line);
+    border-left: 4px solid #2fa774;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .review-workspace.rp280 .review-data-table tr.review-data-row[hidden] { display: none; }
+  .review-workspace.rp280 .review-data-table tr.review-data-row.rp280-bad { border-left-color: #d9415a; }
+  .review-workspace.rp280 .review-data-row > td {
+    display: block;
+    padding: 0;
+    border: 0;
+    box-shadow: none !important;
+    background: transparent !important;
+    min-width: 0;
+    max-width: none;
+  }
+  .review-workspace.rp280 .review-data-table td[data-label="Resident"] { grid-column: 1; font-size: .92rem; }
+  .review-workspace.rp280 .review-data-table td[data-label="Type"] { grid-column: 2; grid-row: 1; justify-self: end; }
+  .review-workspace.rp280 .review-data-table td[data-label="Domain"],
+  .review-workspace.rp280 .review-data-table td[data-label="Category"],
+  .review-workspace.rp280 .review-data-table td[data-label="Date"],
+  .review-workspace.rp280 .review-data-table td[data-label="Place"] { display: none; }
+  .review-workspace.rp280 .review-data-table td[data-label="Review"] { grid-column: 1 / -1; font-size: .86rem; }
+  .review-workspace.rp280 .review-data-table td[data-label="Reviewer"] { grid-column: 1; font-size: .76rem; color: var(--muted); align-self: center; }
+  .review-workspace.rp280 .review-data-table td[data-label="Reconsideration"] { grid-column: 2; justify-self: end; text-align: right; font-size: .76rem; }
+  .review-workspace.rp280 .review-data-table td[data-label="Actions"] { grid-column: 1 / -1; margin-top: 4px; }
+  .review-workspace.rp280 .review-data-row > td.rp280-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: .74rem; color: var(--muted); }
+}
+@media (min-width: 761px) {
+  .review-workspace.rp280 .rp280-meta { display: none; }
+}
+
+/* ------------------------------------------------------------------
+   Admin theme: admin-contrast-v133 forces dark text on everything in
+   <main> with !important, so the few light-on-dark bits need it too. */
+html.admin-red-theme main .review-workspace.rp280 .rp280-tabs .review-workspace-tab.active,
+html.admin-red-theme main .review-workspace.rp280 .rp280-tabs .review-workspace-tab.active *,
+html.admin-red-theme main .review-workspace.rp280 .rp280-tabs .review-workspace-tab.rp280-hot small,
+html.admin-red-theme main .review-workspace.rp280 .rp280-chip.is-on,
+html.admin-red-theme main .review-workspace.rp280 .rp280-chip.is-on *,
+html.admin-red-theme main .review-workspace.rp280 .admin-record-toolbar.rp280-danger .admin-reset-button:hover { color: #fff !important; }
+html.admin-red-theme main .review-workspace.rp280 .rp280-tabs .review-workspace-tab:not(.active) .rp280-ico,
+html.admin-red-theme main .review-workspace.rp280 .rp280-tabs .review-workspace-tab:not(.active) .rp280-ico * { color: #8a5560 !important; }
+html.admin-red-theme main .review-workspace.rp280 .rp280-danger-ico,
+html.admin-red-theme main .review-workspace.rp280 .rp280-danger-ico *,
+html.admin-red-theme main .review-workspace.rp280 .admin-record-toolbar.rp280-danger .admin-reset-button:not(:hover) { color: #b3203a !important; }
+html.admin-red-theme main .review-workspace.rp280 .review-table-tone.positive,
+html.admin-red-theme main .review-workspace.rp280 .rp280-chip.good:not(.is-on) b { color: #0f7a50 !important; }
+html.admin-red-theme main .review-workspace.rp280 .review-table-tone.negative,
+html.admin-red-theme main .review-workspace.rp280 .rp280-chip.bad:not(.is-on) b { color: #b32941 !important; }
+html.admin-red-theme main .review-workspace.rp280 .rp280-chip.warn:not(.is-on) b { color: #9a5b00 !important; }
+html.admin-red-theme main .review-workspace.rp280 .rp280-chip.purple:not(.is-on) b { color: #6d28d9 !important; }
+html.admin-red-theme main .review-workspace.rp280 .review-data-table td[data-label="Date"] { color: #4b5563 !important; }
+/* :is() in admin-contrast-v133 carries a very high specificity; out-weigh it. */
+html.admin-red-theme main .review-workspace.rp280.rp280.rp280 .table-row-actions .btn.small.admin-delete-button.admin-delete-button.admin-delete-button,
+html.admin-red-theme main .review-workspace.rp280.rp280.rp280 .table-row-actions .btn.small.admin-delete-button.admin-delete-button.admin-delete-button * { color: #a5233c !important; }

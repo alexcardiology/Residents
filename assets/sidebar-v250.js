@@ -99,6 +99,14 @@ function decorateButton(button) {
   const isDutyBot = button.dataset.go === "duty-bot";
   const wanted = iconFor(button);
   let ico = button.querySelector(":scope > .sb-ico");
+  // Older schedule modules used to write the label into the first <span>,
+  // which is our icon. Move any such text back out and restore the icon.
+  if (ico && !ico.querySelector("svg")) {
+    const stray = (ico.textContent || "").trim();
+    ico.remove();
+    ico = null;
+    if (stray && !labelOf(button)) button.append(document.createTextNode(stray));
+  }
   if (!isDutyBot && (!ico || ico.dataset.icon !== wanted)) {
     ico?.remove();
     ico = document.createElement("span");
