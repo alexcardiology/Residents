@@ -1,0 +1,408 @@
+/**
+ * LEVEL 1 - Your First Cath Lab Patient.
+ * Fictional teaching case. ALL MEDICAL CONTENT IS PENDING EXPERT REVIEW by Dr. Mohamed Alaa.
+ * No guideline is cited, and no local protocol is assumed: where practice varies, the text says so.
+ */
+import type { Episode, Review } from '../engine/types';
+
+const pending = (): Review => ({ status: 'pending', reviewer: 'Dr. Mohamed Alaa' });
+
+export const level1: Episode = {
+  title: 'Your First Cath Lab Patient',
+  scenes: [
+    {
+      id: 's1', title: 'Hospital Arrival', summary: 'Your first morning on the cardiology service.',
+      background: 'exterior', review: pending(), references: [],
+      timeline: [
+        { id: 's1-c0', type: 'camera', zoom: 1.25, x: 50, y: 30, duration: 0 },
+        { id: 's1-t1', type: 'title', heading: 'Your First Cath Lab Patient', sub: 'Heart Centre, Alexandria. 07:40', ms: 3600 },
+        { id: 's1-c1', type: 'camera', zoom: 1.55, x: 50, y: 90, duration: 3 },
+        { id: 's1-w1', type: 'wait', ms: 2600 },
+        { id: 's1-b1', type: 'background', background: 'ward' },
+        { id: 's1-c2', type: 'camera', zoom: 1.12, x: 50, y: 45, duration: 2.4 },
+        { id: 's1-a1', type: 'actor', actor: 'mentor', x: 62, emotion: 'neutral' },
+        { id: 's1-l1', type: 'say', speaker: 'mentor', text: 'You must be our new resident. Welcome to the cardiology ward. I am Dr. Hassan.', emotion: 'happy', pose: 'open' },
+        { id: 's1-l2', type: 'say', speaker: 'mentor', text: 'You have one patient today. Mr. Ahmed is sixty-four, and he is listed for elective coronary angiography tomorrow.', emotion: 'neutral' },
+        { id: 's1-c3', type: 'camera', zoom: 1.35, x: 60, y: 36, duration: 2 },
+        { id: 's1-l3', type: 'say', speaker: 'mentor', text: 'The procedure itself is short. Most of what keeps him safe is decided today, by you.', emotion: 'stern', pose: 'point' },
+        { id: 's1-c4', type: 'camera', zoom: 1, x: 50, y: 50 },
+        { id: 's1-l4', type: 'say', speaker: 'mentor', text: 'Look around the ward first. Then go and meet him.', emotion: 'neutral' },
+        {
+          id: 's1-k1', type: 'task', task: {
+            kind: 'hotspots', title: 'Explore the ward', brief: 'Select each marker to find out what you will be using today.',
+            spots: [
+              { id: 'board', label: 'Procedure board', x: 26, y: 40, line: { speaker: 'mentor', text: 'Tomorrow, first case: coronary angiography, planned right radial access. The status column still says "not cleared". That is your job.', pose: 'point' } },
+              { id: 'station', label: 'Nurses\u2019 station', x: 73, y: 58, line: { speaker: 'mentor', text: 'Sister Mona runs the pre-procedure checklist. If she stops you, listen. She has caught more errors than I have.', emotion: 'happy' } },
+              { id: 'door', label: 'Consultation room', x: 42, y: 52, line: { speaker: 'mentor', text: 'He is waiting in there. Let him talk, and ask what nobody else has asked.', emotion: 'neutral' } },
+            ],
+          },
+        },
+        { id: 's1-l5', type: 'say', speaker: 'mentor', text: 'Your mission: a complete history, a safe medication plan, a reviewed file, an informed patient, and a checklist with nothing missing.', emotion: 'neutral', pose: 'open' },
+        { id: 's1-t2', type: 'title', heading: 'Mission: clear Mr. Ahmed for the cath lab', sub: 'Critical safety errors must be corrected before you can go on', ms: 3400 },
+      ],
+    },
+    {
+      id: 's2', title: 'Meeting the Patient', summary: 'Take a focused pre-procedural history.',
+      background: 'consult', review: pending(), references: [],
+      timeline: [
+        { id: 's2-c0', type: 'camera', zoom: 1.3, x: 50, y: 40, duration: 0 },
+        { id: 's2-a1', type: 'actor', actor: 'ahmed', x: 50, emotion: 'worried', outfit: 'cardigan' },
+        { id: 's2-c1', type: 'camera', zoom: 1.05, x: 50, y: 45, duration: 3 },
+        { id: 's2-l1', type: 'say', speaker: 'ahmed', text: 'Good morning, doctor. I was told that I am having a coronary angiogram tomorrow. What should I do to prepare?', emotion: 'worried', pose: 'open' },
+        {
+          id: 's2-q1', type: 'choice', domain: 'communication', topic: 'Opening the consultation', points: 5,
+          prompt: 'How do you open the consultation?',
+          hint: 'He has asked you a question. You cannot answer it safely yet, but he deserves to know why.',
+          options: [
+            { id: 'a', score: 0.25, text: 'Stop all your tablets tonight and do not eat after midnight. The nurse will explain the rest.', feedback: 'You gave instructions before you knew his medicines, kidney function or history. Advice like this can cause harm.', reaction: { speaker: 'ahmed', text: 'All of them? Even the one for my heart rhythm? Well, you are the doctor.', emotion: 'worried' } },
+            { id: 'b', score: 1, text: 'Good morning, Mr. Ahmed. I am the cardiology resident looking after you. I will explain every step, but first I need to know you and your medicines, so the advice fits you.', feedback: 'You introduced yourself, acknowledged his question and explained why the history comes first.', reaction: { speaker: 'ahmed', text: 'Thank you, doctor. Nobody has sat down with me until now. Ask me anything.', emotion: 'relieved' } },
+            { id: 'c', score: 0.5, text: 'We will come to that. Tell me about your chest pain.', feedback: 'It is reasonable to take the history first, but he does not know who you are or why his question was set aside.', reaction: { speaker: 'ahmed', text: 'Yes. All right, then.', emotion: 'neutral' } },
+          ],
+        },
+        {
+          id: 's2-k1', type: 'task', task: {
+            kind: 'interview', title: 'Patient interview', domain: 'history', patient: 'ahmed',
+            brief: 'Choose what to ask. Some answers open new questions. End the interview when you are satisfied that it is safe to move on.',
+            categories: [
+              { id: 'complaint', label: 'Presenting complaint' }, { id: 'pmh', label: 'Past medical history' },
+              { id: 'procedures', label: 'Previous procedures' }, { id: 'meds', label: 'Medication history' },
+              { id: 'allergy', label: 'Allergies' }, { id: 'bleeding', label: 'Bleeding history' },
+            ],
+            questions: [
+              { id: 'pain', category: 'complaint', text: 'What brought you to the cardiologist?', answer: 'A tightness here, in my chest. It comes when I climb the stairs to my flat, and it goes when I sit down.', emotion: 'pain', pose: 'chest', fact: 'Exertional chest tightness, relieved by rest', points: 3, missed: 'You did not establish the presenting complaint.' },
+              { id: 'course', category: 'complaint', requires: 'pain', text: 'Has the pattern changed? Any pain at rest or at night?', answer: 'It has been the same for about four months. Never at rest, never at night. Two floors, and it comes.', emotion: 'thinking', pose: 'chin', fact: 'Stable pattern for 4 months, no rest pain', points: 4, missed: 'You did not check for symptoms at rest or a changing pattern, which could suggest instability and change the urgency.' },
+              { id: 'breath', category: 'complaint', text: 'Any breathlessness lying flat, or swollen legs?', answer: 'No. I sleep on one pillow. My legs are fine.', emotion: 'neutral', fact: 'No orthopnoea or oedema; can lie flat', points: 2, missed: 'You did not ask whether he can lie flat or has symptoms of heart failure.' },
+              { id: 'diseases', category: 'pmh', text: 'What medical conditions do you have?', answer: 'High blood pressure, sugar for twelve years, and high cholesterol. And sometimes my heart beats in a crazy way. They called it atrial fib... something.', emotion: 'thinking', pose: 'chin', fact: 'Hypertension, type 2 diabetes, dyslipidaemia, paroxysmal atrial fibrillation', points: 3, missed: 'You did not take a past medical history.' },
+              { id: 'kidney', category: 'pmh', text: 'Has anyone mentioned a problem with your kidneys?', answer: 'The last doctor said they are a little tired, and to repeat the test. I never repeated it.', emotion: 'worried', fact: 'Told of reduced kidney function; repeat test never done', points: 4, missed: 'You did not ask about kidney disease before a contrast procedure.' },
+              { id: 'smoke', category: 'pmh', text: 'Do you smoke?', answer: 'Thirty years. I stopped when my granddaughter was born. She is six now.', emotion: 'happy', fact: 'Ex-smoker, stopped 6 years ago', points: 1, missed: 'You did not ask about smoking.' },
+              { id: 'cath', category: 'procedures', text: 'Have you had a catheter, stent or heart surgery before?', answer: 'No, never. This is my first time. That is why I am nervous.', emotion: 'worried', fact: 'No previous angiography, PCI or cardiac surgery', points: 2, missed: 'You did not ask about previous cardiac procedures.' },
+              { id: 'scan', category: 'procedures', text: 'Have you ever had a scan with an injection of dye?', answer: 'Yes, a scan of my belly, three years ago. They put dye in my arm. I did not like that day.', emotion: 'thinking', pose: 'chin', fact: 'Contrast CT abdomen 3 years ago', points: 2, missed: 'You did not ask about previous contrast exposure.' },
+              { id: 'regular', category: 'meds', text: 'Which medicines do you take every day?', answer: 'Aspirin. Apixaban, the one for the rhythm. Metformin and empagliflozin for the sugar. Bisoprolol, and atorvastatin at night.', emotion: 'neutral', pose: 'hold', fact: 'Aspirin, apixaban, metformin, empagliflozin, bisoprolol, atorvastatin', points: 3, missed: 'You did not take a regular medication history.' },
+              { id: 'lastdose', category: 'meds', requires: 'regular', critical: true, text: 'When did you last take the apixaban?', answer: 'This morning, at eight, with my breakfast. Twice a day, I never miss it.', emotion: 'neutral', fact: 'Apixaban: last dose today 08:00, never misses a dose', points: 5, missed: 'You did not establish when he last took his anticoagulant.' },
+              { id: 'otc', category: 'meds', text: 'Do you buy anything from the pharmacy without a prescription?', answer: 'Ah... yes. Ibuprofen, for my knees. Most days. I did not think it counted.', emotion: 'surprised', fact: 'Over-the-counter ibuprofen most days', points: 5, missed: 'You did not ask about non-prescription medicines. He takes ibuprofen most days.' },
+              { id: 'allergy', category: 'allergy', text: 'Are you allergic to anything?', answer: 'Allergic? No, doctor. I eat everything. Fish every Friday.', emotion: 'happy', fact: 'Says he has no allergies (first answer)', points: 1, missed: 'You did not ask about allergies.' },
+              { id: 'contrast', category: 'allergy', requires: 'allergy', critical: true, text: 'Have you ever had a rash, swelling or trouble breathing after a medicine or an injection?', answer: 'After the scan dye! Red, itchy spots all over my body, within the hour. They gave me an injection and it went away. Is that an allergy?', emotion: 'surprised', pose: 'chest', fact: 'Generalised itchy rash within 1 hour of contrast; treated and resolved', points: 6, missed: 'You did not uncover his previous reaction to contrast.' },
+              { id: 'breathreact', category: 'allergy', requires: 'contrast', text: 'Did your throat swell, or did you struggle to breathe or faint?', answer: 'No, nothing like that. Only the itching.', emotion: 'neutral', fact: 'No airway, breathing or circulatory features at the time', points: 3, missed: 'You did not clarify how severe the contrast reaction was.' },
+              { id: 'bleed', category: 'bleeding', critical: true, text: 'Have you ever had serious bleeding, or black stools?', answer: 'Black stools, five years ago. They found an ulcer in my stomach. I stayed in hospital for two nights.', emotion: 'worried', fact: 'Upper GI bleed from a stomach ulcer 5 years ago', points: 5, missed: 'You did not ask about previous bleeding in a patient taking aspirin and an anticoagulant.' },
+              { id: 'bruise', category: 'bleeding', text: 'Any easy bruising, or bleeding at the moment?', answer: 'Small bruises, yes. But no blood anywhere now.', emotion: 'neutral', fact: 'Minor bruising; no active bleeding reported', points: 2, missed: 'You did not ask about current bleeding.' },
+            ],
+            criticalPrompt: { speaker: 'mentor', text: 'Not yet. There is something in his history that could hurt him on the table, and you have not asked about it. Think about what we inject, and what thins his blood.', emotion: 'stern', pose: 'point' },
+          },
+        },
+        { id: 's2-l2', type: 'say', speaker: 'ahmed', text: 'You ask a lot of questions, doctor. That makes me feel better, not worse.', emotion: 'relieved' },
+        { id: 's2-c2', type: 'camera', zoom: 1.4, x: 50, y: 34, duration: 2.4 },
+        { id: 's2-l3', type: 'say', speaker: 'ahmed', text: 'My wife packed all my medicines in a bag. Here, take a look.', emotion: 'neutral', pose: 'hold' },
+      ],
+    },
+    {
+      id: 's3', title: 'Reviewing Medications', summary: 'Decide what happens to each medicine, and why.',
+      background: 'consult', review: pending(), references: [],
+      timeline: [
+        { id: 's3-a1', type: 'actor', actor: 'ahmed', x: 30, emotion: 'neutral', outfit: 'cardigan' },
+        { id: 's3-a2', type: 'actor', actor: 'nurse', x: 70, emotion: 'neutral' },
+        { id: 's3-c1', type: 'camera', zoom: 1.08, x: 50, y: 48, duration: 2 },
+        { id: 's3-l1', type: 'say', speaker: 'nurse', text: 'I have laid out everything from his bag, doctor. We need a decision on each one before tomorrow.', emotion: 'neutral', pose: 'hold' },
+        { id: 's3-l2', type: 'say', when: '!asked_otc', speaker: 'nurse', text: 'And this was at the bottom. Ibuprofen, half empty. Did he tell you about it?', emotion: 'worried', pose: 'hold' },
+        { id: 's3-l3', type: 'say', when: '!asked_otc', speaker: 'ahmed', text: 'Oh, that. It is only for my knees. Nobody asked me.', emotion: 'surprised' },
+        { id: 's3-l4', type: 'say', when: 'asked_otc', speaker: 'ahmed', text: 'The ibuprofen I told you about is there too, at the bottom.', emotion: 'neutral', pose: 'point' },
+        {
+          id: 's3-k1', type: 'task', task: {
+            kind: 'medications', title: 'Medication chart', domain: 'medication',
+            brief: 'Open a medicine, read the clinical information, then decide. The right plan depends on this patient, and on your unit\u2019s protocol.',
+            meds: [
+              {
+                id: 'aspirin', name: 'Aspirin', dose: '75 mg once daily', source: 'Prescribed', color: '#e8edf3', points: 4,
+                evidence: [{ label: 'Indication', text: 'Started by the referring cardiologist for suspected coronary disease.' }, { label: 'Bleeding risk', text: 'Stomach ulcer bleed 5 years ago. He also takes an anticoagulant. No stomach-protecting medicine on the list.' }],
+                hint: 'What would it mean to stop it if tomorrow shows a lesion that needs treatment? And what about his stomach?',
+                options: [
+                  { id: 'a', score: 0, text: 'Stop it now because he once bled from an ulcer.', feedback: 'Stopping is not automatic. The bleed raises his risk and must be discussed, but aspirin has a purpose here and may be needed if PCI follows.' },
+                  { id: 'b', score: 1, text: 'Continue, and raise the ulcer history and stomach protection with the senior team.', feedback: 'You kept a medicine with a clear purpose and escalated the bleeding risk instead of ignoring it.' },
+                  { id: 'c', score: 0.5, text: 'Continue. No further action needed.', feedback: 'Continuing is reasonable, but aspirin with an anticoagulant after an ulcer bleed needs a discussion about bleeding risk.' },
+                ],
+              },
+              {
+                id: 'apixaban', name: 'Apixaban', dose: '5 mg twice daily', source: 'Prescribed', color: '#f2b8a0', points: 7,
+                evidence: [{ label: 'Indication', text: 'Stroke prevention in paroxysmal atrial fibrillation, in a patient with hypertension and diabetes.' }, { label: 'Last dose', text: 'Reported as today at 08:00. The next dose is due this evening.' }, { label: 'Renal function', text: 'Clearance is partly renal. The only creatinine available is 3 months old.' }, { label: 'Procedure', text: 'Elective diagnostic angiography tomorrow morning, planned right radial access. PCI could follow.' }],
+                hint: 'Two risks pull in opposite directions. Who has to know about it before tonight\u2019s dose?',
+                options: [
+                  { id: 'a', score: 0, critical: true, text: 'Let him carry on as usual. There is no need to mention it because the access is radial.', feedback: 'The operator must know about any anticoagulant and the time of the last dose. Radial access lowers access-site bleeding risk but does not remove the need for a plan.' },
+                  { id: 'b', score: 0, critical: true, text: 'Tell him to stop it from today and not restart until his clinic visit next month.', feedback: 'An open-ended stop leaves him without stroke protection. Any interruption needs a reason, a timing and a restart plan.' },
+                  { id: 'c', score: 1, text: 'Record the last dose and agree the plan with the operator before tonight\u2019s dose, weighing stroke risk, bleeding risk, renal function and unit protocol, including when to restart.', feedback: 'You treated this as a decision to be made with the operator today, using current information, with a restart plan.' },
+                  { id: 'd', score: 0.25, text: 'Stop it and start heparin injections as a routine bridge.', feedback: 'Bridging is not a routine step for a patient like this and can add bleeding risk. It should not be started without a senior decision.' },
+                ],
+              },
+              {
+                id: 'metformin', name: 'Metformin', dose: '1000 mg twice daily', source: 'Prescribed', color: '#cfe3f7', points: 5,
+                evidence: [{ label: 'Indication', text: 'Type 2 diabetes for 12 years.' }, { label: 'Renal function', text: 'eGFR 61 three months ago. He was asked to repeat it and did not.' }, { label: 'Contrast', text: 'He will receive iodinated contrast tomorrow.' }],
+                hint: 'Look at the date on the kidney result. Would you base a decision on it?',
+                options: [
+                  { id: 'a', score: 0.25, text: 'Continue. His eGFR is 61, so there is no concern.', feedback: 'That result is 3 months old, and he was told to repeat it. It may no longer be true.' },
+                  { id: 'b', score: 1, text: 'Do not finalise yet. Get a current eGFR today, then apply the unit\u2019s contrast protocol, including any recheck before restarting.', feedback: 'Right. Thresholds and timing vary between protocols, but every one of them needs a current kidney function result.' },
+                  { id: 'c', score: 0, text: 'Stop it permanently, because metformin and contrast can never be combined.', feedback: 'This is not a universal rule. The decision depends on current kidney function, his condition and local protocol.' },
+                ],
+              },
+              {
+                id: 'empagliflozin', name: 'Empagliflozin', dose: '10 mg once daily', source: 'Prescribed', color: '#f6df9d', points: 4,
+                evidence: [{ label: 'Indication', text: 'Type 2 diabetes. It also has cardiac and renal benefits in some patients.' }, { label: 'Fasting', text: 'SGLT2 inhibitors are associated with ketoacidosis, sometimes with near-normal glucose. Fasting is a recognised trigger.' }],
+                hint: 'The issue is not his sugar level. What can happen when someone on this drug does not eat?',
+                options: [
+                  { id: 'a', score: 0.25, text: 'Continue. His glucose will tell us if there is a problem.', feedback: 'Glucose can be near normal in ketoacidosis linked to SGLT2 inhibitors, so it is not a reliable warning.' },
+                  { id: 'b', score: 1, text: 'Check the unit\u2019s peri-procedural plan for SGLT2 inhibitors, keep fasting short, and tell the team to consider ketones if he becomes unwell.', feedback: 'You identified the specific risk and planned for it, without inventing a fixed rule.' },
+                  { id: 'c', score: 0, text: 'Double the dose tonight, since he will miss tomorrow\u2019s.', feedback: 'Doubling the dose has no benefit and could increase harm around fasting.' },
+                ],
+              },
+              {
+                id: 'bisoprolol', name: 'Bisoprolol', dose: '5 mg once daily', source: 'Prescribed', color: '#f3c1cf', points: 4,
+                evidence: [{ label: 'Indication', text: 'Angina symptoms, blood pressure and rate control in paroxysmal atrial fibrillation.' }, { label: 'Observations', text: 'Heart rate 66, blood pressure 138/82. No dizziness.' }],
+                hint: 'What could happen to angina and heart rhythm if this suddenly disappears?',
+                options: [
+                  { id: 'a', score: 0, text: 'Withhold it. All blood pressure tablets should stop before a procedure.', feedback: 'There is no reason here to stop it. Sudden withdrawal can provoke angina and fast heart rates.' },
+                  { id: 'b', score: 1, text: 'Continue, including tomorrow morning with a sip of water if the unit allows, provided his heart rate and blood pressure remain acceptable.', feedback: 'He has good reasons to take it and his observations support continuing.' },
+                  { id: 'c', score: 0.5, text: 'Continue without checking his observations.', feedback: 'The decision is right, but heart rate and blood pressure are what make it safe.' },
+                ],
+              },
+              {
+                id: 'atorvastatin', name: 'Atorvastatin', dose: '40 mg at night', source: 'Prescribed', color: '#dfe7ea', points: 3,
+                evidence: [{ label: 'Indication', text: 'Dyslipidaemia and suspected coronary disease.' }, { label: 'Tolerance', text: 'No muscle symptoms reported.' }],
+                hint: 'Is there any reason in the history to interrupt it?',
+                options: [
+                  { id: 'a', score: 1, text: 'Continue tonight as usual.', feedback: 'No reason to interrupt it, and he is likely to benefit from it.' },
+                  { id: 'b', score: 0, text: 'Withhold it, because statins interact with contrast.', feedback: 'That is not a reason to stop his statin.' },
+                  { id: 'c', score: 0.25, text: 'Leave the decision to the patient.', feedback: 'He needs clear advice from you. Uncertainty often leads patients to stop everything.' },
+                ],
+              },
+              {
+                id: 'ibuprofen', name: 'Ibuprofen', dose: 'Most days, bought by himself', source: 'Over the counter', color: '#f08a8a', points: 6,
+                evidence: [{ label: 'Reason', text: 'Knee pain. Bought from the pharmacy without a prescription.' }, { label: 'Bleeding risk', text: 'Previous ulcer bleed. He takes it alongside aspirin and apixaban.' }, { label: 'Kidneys', text: 'NSAIDs can worsen kidney function, and he is about to receive contrast.' }],
+                hint: 'Count how many of his problems this one tablet makes worse.',
+                options: [
+                  { id: 'a', score: 0, critical: true, text: 'It is only a painkiller. He can keep taking it.', feedback: 'With an ulcer history, aspirin, an anticoagulant, doubtful kidneys and contrast tomorrow, this is one of the most dangerous items in the bag.' },
+                  { id: 'b', score: 0.5, text: 'Tell him to skip it tomorrow only.', feedback: 'The risk is not limited to tomorrow. He needs advice to avoid it and an alternative for his knees.' },
+                  { id: 'c', score: 1, text: 'Advise him to stop, explain why, arrange a safer plan for his knee pain, and add it to his record.', feedback: 'You removed a real hazard, explained it, and dealt with the reason he was taking it.' },
+                ],
+              },
+            ],
+          },
+        },
+        { id: 's3-c2', type: 'camera', zoom: 1.3, x: 34, y: 36, duration: 2 },
+        { id: 's3-l5', type: 'say', speaker: 'ahmed', text: 'So the painkiller for my knees was the dangerous one? I would never have guessed.', emotion: 'surprised', pose: 'chest' },
+        { id: 's3-c3', type: 'camera', zoom: 1.05, x: 50, y: 48 },
+        { id: 's3-l6', type: 'say', speaker: 'nurse', text: 'I have written your plan on the chart. Now let us see what is really in his file.', emotion: 'happy' },
+      ],
+    },
+    {
+      id: 's4', title: 'Reviewing Investigations', summary: 'Find what is missing, outdated or wrong in the file.',
+      background: 'office', review: pending(), references: [],
+      timeline: [
+        { id: 's4-a1', type: 'actor', actor: 'mentor', x: 50, emotion: 'neutral' },
+        { id: 's4-c1', type: 'camera', zoom: 1.1, x: 50, y: 42, duration: 2 },
+        { id: 's4-l1', type: 'say', speaker: 'mentor', text: 'Here is the referral file. It looks complete. Files usually do.', emotion: 'neutral', pose: 'hold' },
+        { id: 's4-l2', type: 'say', speaker: 'mentor', text: 'Read the dates. Compare it with what he told you. Flag anything you would not trust tomorrow morning.', emotion: 'stern', pose: 'point' },
+        {
+          id: 's4-k1', type: 'task', task: {
+            kind: 'file', title: 'Patient file', domain: 'investigations',
+            brief: 'Go through every tab. Flag entries that are missing, outdated or contradicted by the history.',
+            tabs: [
+              { id: 'labs', label: 'Laboratory', items: [
+                { id: 'hb', label: 'Haemoglobin', value: '13.1 g/dL', date: '3 days ago', problem: false, points: 0, feedback: 'Recent and acceptable.' },
+                { id: 'plt', label: 'Platelets', value: '224 x10\u2079/L', date: '3 days ago', problem: false, points: 0, feedback: 'Recent and acceptable.' },
+                { id: 'creat', label: 'Creatinine / eGFR', value: '1.3 mg/dL / 61', date: '3 months ago', problem: true, critical: true, points: 6, feedback: 'This kidney result is 3 months old. He was asked to repeat it, takes an NSAID, and will receive contrast.' },
+                { id: 'k', label: 'Potassium', value: 'Not recorded', date: '', problem: true, points: 3, feedback: 'No potassium is available before an invasive cardiac procedure.' },
+                { id: 'hba1c', label: 'HbA1c', value: '7.6 %', date: '5 weeks ago', problem: false, points: 0, feedback: 'Useful background and recent enough for this purpose.' },
+              ] },
+              { id: 'ecg', label: 'ECG', visual: 'ecg', items: [
+                { id: 'ecg', label: '12-lead ECG report', value: 'Sinus rhythm, 66/min. No acute ST changes.', date: 'Today', problem: false, points: 0, feedback: 'Recorded today. Sinus rhythm now does not cancel his history of paroxysmal atrial fibrillation.' },
+              ] },
+              { id: 'echo', label: 'Echo', visual: 'echo', items: [
+                { id: 'ef', label: 'LV ejection fraction', value: '52 %', date: '2 weeks ago', problem: false, points: 0, feedback: 'Recent and not a barrier.' },
+                { id: 'wall', label: 'Wall motion', value: 'Mild inferior hypokinesia', date: '2 weeks ago', problem: false, points: 0, feedback: 'Relevant to the indication, not an error in the file.' },
+                { id: 'valve', label: 'Valves', value: 'No significant valve disease', date: '2 weeks ago', problem: false, points: 0, feedback: 'No concern.' },
+              ] },
+              { id: 'history', label: 'Referral', items: [
+                { id: 'ind', label: 'Indication', value: 'Exertional angina, positive stress test', date: '2 weeks ago', problem: false, points: 0, feedback: 'Matches the history.' },
+                { id: 'nkda', label: 'Allergies', value: 'No known allergies', date: '2 weeks ago', problem: true, critical: true, points: 6, feedback: 'The letter says no allergies, but he had a generalised rash within an hour of contrast.' },
+                { id: 'ac', label: 'Current treatment', value: 'Aspirin, metformin, bisoprolol, atorvastatin', date: '2 weeks ago', problem: true, critical: true, points: 5, feedback: 'The letter leaves out apixaban. The cath lab would not know he is anticoagulated. Empagliflozin and ibuprofen are missing too.' },
+                { id: 'pmh', label: 'Past history', value: 'Hypertension, diabetes, dyslipidaemia', date: '2 weeks ago', problem: true, points: 3, feedback: 'The letter leaves out atrial fibrillation and the ulcer bleed.' },
+              ] },
+            ],
+            requestBrief: 'Request what you need before tomorrow. Unnecessary tests cost time and expose the patient to more needles.',
+            requests: [
+              { id: 'rft', label: 'Urea, creatinine and eGFR', verdict: 'needed', critical: true, points: 6, feedback: 'Essential: the available result is out of date and he will receive contrast.', result: 'Creatinine 1.8 mg/dL, eGFR 42', alert: true },
+              { id: 'lytes', label: 'Electrolytes', verdict: 'needed', points: 3, feedback: 'Needed: potassium was never recorded.', result: 'Potassium 4.6, sodium 138 mmol/L' },
+              { id: 'glucose', label: 'Capillary glucose', verdict: 'needed', points: 2, feedback: 'Needed: he has diabetes and is about to fast.', result: 'Glucose 148 mg/dL' },
+              { id: 'coag', label: 'Coagulation screen', verdict: 'optional', points: 0, feedback: 'Acceptable if your unit asks for it. A normal routine screen does not exclude an effect of apixaban, so the time of the last dose still matters.', result: 'Reported as normal. This does not exclude an apixaban effect.' },
+              { id: 'cbc', label: 'Repeat full blood count', verdict: 'optional', points: 0, feedback: 'A 3-day-old result is available. Repeating it is a judgement call, given his bleeding risk.', result: 'Haemoglobin 13.0 g/dL, unchanged' },
+              { id: 'echo2', label: 'Repeat echocardiogram', verdict: 'unnecessary', points: 1, feedback: 'He had an echo 2 weeks ago and nothing has changed.' },
+              { id: 'ct', label: 'Contrast CT chest', verdict: 'unnecessary', points: 1, feedback: 'No indication, and it would add contrast to doubtful kidneys in a patient with a previous reaction.' },
+              { id: 'dimer', label: 'D-dimer', verdict: 'unnecessary', points: 1, feedback: 'Nothing in his presentation calls for it, and the result would mislead you.' },
+            ],
+          },
+        },
+        { id: 's4-c2', type: 'camera', zoom: 1.35, x: 50, y: 32, duration: 1.6 },
+        { id: 's4-l3', type: 'say', speaker: 'mentor', text: 'Creatinine has gone from one point three to one point eight. Three months, and an anti-inflammatory most days.', emotion: 'thinking', pose: 'chin' },
+        {
+          id: 's4-q1', type: 'choice', domain: 'investigations', topic: 'Acting on reduced renal function', points: 7,
+          prompt: 'eGFR is now 42 and angiography is elective tomorrow. What do you do?',
+          hint: 'Elective means there is time to think. Who decides, and what can be made safer first?',
+          options: [
+            { id: 'a', score: 0, critical: true, text: 'Proceed as planned. It is mild, and the operator will see it in the file.', feedback: 'An unexplained fall in kidney function before contrast must be communicated directly. Nobody should discover it on the table.', reaction: { speaker: 'mentor', text: 'And if I do not see it in the file? Think again.', emotion: 'stern', pose: 'point' } },
+            { id: 'b', score: 0.25, text: 'Cancel the angiogram permanently. Contrast is forbidden with this result.', feedback: 'Reduced kidney function changes the balance and the preparation. It is not an absolute ban, and he still needs a diagnosis.', reaction: { speaker: 'mentor', text: 'You have protected his kidneys and forgotten his heart. There is a middle road.', emotion: 'thinking' } },
+            { id: 'c', score: 1, text: 'Tell the operator today. Look for reversible causes, stop the NSAID, assess his fluid status, and agree the timing, contrast-sparing plan and follow-up of renal function.', feedback: 'You escalated early, looked for a cause, and left the timing of an elective case open to a joint decision.', reaction: { speaker: 'mentor', text: 'Good. I will review him with you. We decide on the timing together, and we use as little contrast as we can.', emotion: 'happy' } },
+            { id: 'd', score: 0.25, text: 'Give a large volume of IV fluid quickly to everyone with a raised creatinine.', feedback: 'Fluids depend on his volume status, heart function and local protocol. A fixed large volume can cause harm.', reaction: { speaker: 'mentor', text: 'Have you examined him first? Fluid is a drug too.', emotion: 'stern' } },
+          ],
+        },
+        {
+          id: 's4-q2', type: 'choice', domain: 'safety', topic: 'Previous contrast reaction', points: 7,
+          prompt: 'He had a generalised rash after contrast. The referral letter says "no known allergies". What is your plan?',
+          hint: 'The information has to reach every person who will touch the injector tomorrow.',
+          options: [
+            { id: 'a', score: 0, critical: true, text: 'It was three years ago and only a rash. I will mention it if there is time.', feedback: 'A previous reaction to contrast raises the risk of another. The team must know before he arrives.', reaction: { speaker: 'mentor', text: 'There is never time, once he is on the table. Tell us now.', emotion: 'stern', pose: 'point' } },
+            { id: 'b', score: 0, critical: true, text: 'He eats fish every week, so he cannot be allergic to contrast.', feedback: 'Seafood tolerance says nothing about contrast reactions. This is a common myth.', reaction: { speaker: 'mentor', text: 'Fish has nothing to do with it. Try again.', emotion: 'surprised' } },
+            { id: 'c', score: 1, text: 'Correct the allergy record with the agent if known, timing and severity, inform the operator and cath lab, and agree on the contrast agent and any premedication under local protocol.', feedback: 'You corrected the record, told the people who need to know, and left the drug choice to the agreed protocol.', reaction: { speaker: 'mentor', text: 'Exactly. And the lab will have its emergency drugs ready, as always.', emotion: 'happy' } },
+            { id: 'd', score: 0.5, text: 'Give premedication tonight on my own initiative, then carry on.', feedback: 'Premedication may be part of the plan, but the operator and cath lab still need to know, and the record is still wrong.', reaction: { speaker: 'mentor', text: 'And when he reacts in spite of it, who in the room will be expecting it?', emotion: 'thinking', pose: 'chin' } },
+          ],
+        },
+        { id: 's4-c3', type: 'camera', zoom: 1.05, x: 50, y: 46 },
+        { id: 's4-l4', type: 'say', speaker: 'mentor', text: 'Good work on the file. After our review, his fluid status is fine and we will go ahead with precautions. Now explain it to him.', emotion: 'neutral', pose: 'open' },
+      ],
+    },
+    {
+      id: 's5', title: 'Discussing the Procedure', summary: 'Explain the procedure and support a real decision.',
+      background: 'consult', review: pending(), references: [],
+      timeline: [
+        { id: 's5-c0', type: 'camera', zoom: 1.25, x: 50, y: 38, duration: 0 },
+        { id: 's5-a1', type: 'actor', actor: 'ahmed', x: 50, emotion: 'worried', outfit: 'cardigan' },
+        { id: 's5-c1', type: 'camera', zoom: 1.08, x: 50, y: 44, duration: 2.4 },
+        { id: 's5-l1', type: 'say', speaker: 'ahmed', text: 'Doctor, my neighbour says they push a wire into your heart and you can feel it move. What are you really going to do to me?', emotion: 'worried', pose: 'chest' },
+        {
+          id: 's5-q1', type: 'choice', domain: 'communication', topic: 'Explaining the procedure', points: 6,
+          prompt: 'How do you explain coronary angiography?',
+          hint: 'Use words his granddaughter would understand, and answer the fear behind the question.',
+          options: [
+            { id: 'a', score: 0.25, text: 'We cannulate the coronary ostia through a radial sheath and acquire cine runs in orthogonal projections.', feedback: 'Accurate, but he did not understand a word. Consent needs understanding.', reaction: { speaker: 'ahmed', text: 'Ostia? Sorry, doctor. I was a tram driver.', emotion: 'surprised' } },
+            { id: 'b', score: 0.25, text: 'Do not worry about the details. We do this every day.', feedback: 'It sounds kind, but it dismisses his question and leaves the fear in place.', reaction: { speaker: 'ahmed', text: 'You do it every day. I do not.', emotion: 'worried' } },
+            { id: 'c', score: 1, text: 'We numb your wrist and pass a thin, soft tube through the artery to the heart. Then we inject dye and take moving X-ray pictures to look for narrowings. You are awake, and you may feel pressure or a brief warmth. Tell us about any pain.', feedback: 'Plain language, in the right order, with honest information about what he may feel.', reaction: { speaker: 'ahmed', text: 'So it is like looking for a blocked pipe, from the inside. That I understand.', emotion: 'relieved', pose: 'open' } },
+          ],
+        },
+        { id: 's5-c2', type: 'camera', zoom: 1.4, x: 50, y: 32, duration: 2 },
+        { id: 's5-l2', type: 'say', speaker: 'ahmed', text: 'Tell me the truth. Is it dangerous? Could I die?', emotion: 'worried' },
+        {
+          id: 's5-q2', type: 'choice', domain: 'communication', topic: 'Discussing risk honestly', points: 7,
+          prompt: 'How do you answer?',
+          hint: 'He asked for the truth. Which risks apply to him in particular?',
+          options: [
+            { id: 'a', score: 0, critical: true, text: 'No. It is completely safe, there is nothing to worry about.', feedback: 'This is not true. Consent based on false reassurance is not valid consent.', reaction: { speaker: 'ahmed', text: 'Completely? Then why is there a paper for me to sign?', emotion: 'surprised' } },
+            { id: 'b', score: 1, text: 'Serious problems are uncommon, but they can happen: bleeding, a reaction to the dye, kidney injury, stroke, heart attack, and very rarely death. For you, we are watching your kidneys and your dye reaction closely. I will also tell you the alternatives.', feedback: 'Honest, proportionate and specific to him. You also mentioned alternatives.', reaction: { speaker: 'ahmed', text: 'Thank you for not hiding it. It is easier to trust you now.', emotion: 'relieved', pose: 'chest' } },
+            { id: 'c', score: 0.25, text: 'Yes, you could have a stroke, a heart attack, kidney failure, or die. Please sign here.', feedback: 'The risks are real, but without a sense of how likely they are, why the test helps, or time to think, this only frightens him.', reaction: { speaker: 'ahmed', text: 'God protect us. Maybe I should just go home.', emotion: 'pain', pose: 'chest' } },
+          ],
+        },
+        { id: 's5-c3', type: 'camera', zoom: 1.1, x: 50, y: 42 },
+        { id: 's5-l3', type: 'say', speaker: 'ahmed', text: 'And tonight? Do I eat? Do I take my tablets?', emotion: 'thinking', pose: 'chin' },
+        {
+          id: 's5-q3', type: 'choice', domain: 'safety', topic: 'Preparation instructions', points: 6,
+          prompt: 'What instructions do you give him?',
+          hint: 'He has diabetes and several medicines with different plans. What would he need when you are not there?',
+          options: [
+            { id: 'a', score: 0, critical: true, text: 'Nothing to eat or drink from now on, and skip all your tablets.', feedback: 'Prolonged fasting and stopping everything are risky in a patient with diabetes, reduced kidney function and angina.', reaction: { speaker: 'ahmed', text: 'From now? With my sugar? I will be on the floor by morning.', emotion: 'worried' } },
+            { id: 'b', score: 1, text: 'I will write it down: the unit\u2019s times for your last food and drink, what to do with each tablet, what to do if your sugar drops, and who to call. Your wife can go through it with us.', feedback: 'Clear, written, specific to each medicine, safe for his diabetes, and shared with his family.', reaction: { speaker: 'ahmed', text: 'Written is good. My wife will put it on the fridge.', emotion: 'happy' } },
+            { id: 'c', score: 0.5, text: 'Follow the usual fasting rules. The ward staff will tell you.', feedback: 'He does not know the usual rules, and his medicines need individual instructions.', reaction: { speaker: 'ahmed', text: 'The usual rules? What are they?', emotion: 'thinking' } },
+          ],
+        },
+        { id: 's5-l4', type: 'say', speaker: 'ahmed', text: 'My son can sign the paper for me, yes? He is an engineer. He understands these things.', emotion: 'neutral', pose: 'open' },
+        {
+          id: 's5-q4', type: 'choice', domain: 'communication', topic: 'Informed consent', points: 6,
+          prompt: 'How do you handle consent?',
+          hint: 'Whose body is it, and how would you know that he has understood?',
+          options: [
+            { id: 'a', score: 0, critical: true, text: 'Yes, your son can sign now. It saves time.', feedback: 'Mr. Ahmed has capacity, so the decision is his. His son can support him, not replace him.', reaction: { speaker: 'nurse', text: 'Doctor, he is awake and able to decide. It has to be his own decision.', emotion: 'stern' } },
+            { id: 'b', score: 1, text: 'Your son is welcome to join us, but the decision is yours. In your own words, what will happen tomorrow and what worries you most? You can take your time, and you can say no.', feedback: 'You respected his autonomy, included his family and checked his understanding.', reaction: { speaker: 'ahmed', text: 'A tube from my wrist, dye, pictures of the heart. You watch my kidneys and the itching. I want to go ahead, and I will sign it myself.', emotion: 'happy', pose: 'open' } },
+            { id: 'c', score: 0.5, text: 'You need to sign it yourself. Here is the pen.', feedback: 'He is the right person to sign, but you did not check that he understood or offer him time.', reaction: { speaker: 'ahmed', text: 'All right. Where do I sign?', emotion: 'neutral' } },
+          ],
+        },
+        { id: 's5-l5', type: 'say', speaker: 'ahmed', text: 'You know, doctor, I came in this morning ready to run away. I will see you tomorrow.', emotion: 'happy' },
+      ],
+    },
+    {
+      id: 's6', title: 'Final Preparation Checklist', summary: 'The last chance to catch an error on the ward.',
+      background: 'bedside', review: pending(), references: [],
+      timeline: [
+        { id: 's6-t1', type: 'title', heading: 'The next morning', sub: 'Cardiology ward. 07:15', ms: 2800 },
+        { id: 's6-a1', type: 'actor', actor: 'ahmed', x: 32, emotion: 'neutral', outfit: 'gown' },
+        { id: 's6-a2', type: 'actor', actor: 'nurse', x: 70, emotion: 'neutral' },
+        { id: 's6-c1', type: 'camera', zoom: 1.08, x: 50, y: 46, duration: 2.2 },
+        { id: 's6-l1', type: 'say', speaker: 'nurse', text: 'The lab will call for him in fifteen minutes. The night team ticked every box on this checklist.', emotion: 'neutral', pose: 'hold' },
+        { id: 's6-l2', type: 'say', speaker: 'nurse', text: 'I never trust a tick I did not see. Check each one with your own eyes.', emotion: 'stern', pose: 'point' },
+        {
+          id: 's6-k1', type: 'task', task: {
+            kind: 'checklist', title: 'Pre-cath checklist', domain: 'safety',
+            brief: 'Every item is already ticked. Inspect the evidence, then confirm it or mark it for action.',
+            items: [
+              { id: 'id', label: 'Identity band', evidence: 'The band shows his full name, date of birth and hospital number. He states the same details himself.', ok: true, points: 2, feedback: 'Identity was confirmed with the patient and the band.' },
+              { id: 'consent', label: 'Consent form', evidence: 'Signed by Mr. Ahmed. The section naming the procedure and the doctor\u2019s signature are blank.', ok: false, critical: true, points: 5, feedback: 'The form is incomplete. The procedure and the clinician are not recorded.', fix: 'Operator confirms consent with the patient and completes the form' },
+              { id: 'allergy', label: 'Allergy status', evidence: 'The chart was updated yesterday with the contrast reaction. His wristband still reads "No known allergies".', ok: false, critical: true, points: 5, feedback: 'The wristband contradicts the chart. The lab will read the wristband.', fix: 'Allergy band replaced and confirmed with the cath lab' },
+              { id: 'renal', label: 'Renal function reviewed', evidence: 'eGFR 42, repeated this morning and stable. The operator has signed the contrast-sparing plan.', ok: true, points: 2, feedback: 'Current, reviewed and planned for.' },
+              { id: 'anticoag', label: 'Anticoagulant plan', evidence: 'Plan: agreed with the operator. Time of last apixaban dose: ____', ok: false, critical: true, points: 5, feedback: 'The time of the last dose is blank. The operator needs it to judge bleeding risk and procedural anticoagulation.', fix: 'Last dose confirmed with the patient and written on the chart' },
+              { id: 'fasting', label: 'Food and drink', evidence: 'Last light meal and last clear fluids are both timed on the chart and match the unit\u2019s instructions.', ok: true, points: 2, feedback: 'Documented and in line with the unit\u2019s instructions.' },
+              { id: 'glucose', label: 'Glucose this morning', evidence: 'Box ticked. No value and no time written.', ok: false, points: 4, feedback: 'A tick is not a result. He has diabetes and has been fasting.', fix: 'Glucose checked now: 126 mg/dL, recorded' },
+              { id: 'iv', label: 'IV access', evidence: 'Cannula in the left forearm. Flushes easily, no swelling, dated today.', ok: true, points: 2, feedback: 'Working, and away from the planned right radial access.' },
+              { id: 'pulses', label: 'Access-site assessment', evidence: 'Right radial and ulnar pulses, and both femoral pulses, are documented. Skin intact.', ok: true, points: 2, feedback: 'Planned and alternative access sites were assessed.' },
+              { id: 'obs', label: 'Observations', evidence: 'BP 134/80, heart rate 64, SpO\u2082 97 % on air. No chest pain. Recorded 10 minutes ago.', ok: true, points: 2, feedback: 'Recent and stable.' },
+            ],
+          },
+        },
+        { id: 's6-l3', type: 'say', speaker: 'nurse', text: 'All fixed. Now pack what travels with him. The trolley leaves with only what he needs.', emotion: 'happy' },
+        {
+          id: 's6-k2', type: 'task', task: {
+            kind: 'dragdrop', title: 'Pack the transfer trolley', domain: 'safety', zone: 'Transfer trolley', points: 5,
+            brief: 'Drag the items that should travel with Mr. Ahmed onto the trolley. You can also select an item to move it.',
+            items: [
+              { id: 'file', label: 'Patient file and ECG', icon: 'file', correct: true, feedback: 'The team needs the history, results and baseline ECG.' },
+              { id: 'consent', label: 'Completed consent form', icon: 'consent', correct: true, feedback: 'It is checked again before the procedure starts.' },
+              { id: 'chart', label: 'Medication and allergy chart', icon: 'chart', correct: true, feedback: 'It holds the apixaban timing and the contrast reaction.' },
+              { id: 'monitor', label: 'Transport monitor', icon: 'monitor', correct: true, feedback: 'It allows rhythm and observations to be followed on the way, according to unit policy.' },
+              { id: 'ibuprofen', label: 'His ibuprofen', icon: 'pill', correct: false, feedback: 'You advised him to stop this. It should not travel with him.' },
+              { id: 'breakfast', label: 'Breakfast tray', icon: 'food', correct: false, feedback: 'He eats after the procedure, when the team says it is safe.' },
+              { id: 'valuables', label: 'Watch and cash', icon: 'watch', correct: false, feedback: 'Valuables stay with his family or in the ward safe. The watch would also sit over the access site.' },
+            ],
+          },
+        },
+        { id: 's6-l4', type: 'say', speaker: 'ahmed', text: 'All these checks, just for me?', emotion: 'surprised' },
+        { id: 's6-l5', type: 'say', speaker: 'nurse', text: 'Just for you, Mr. Ahmed. The lab is calling. It is time.', emotion: 'happy' },
+      ],
+    },
+    {
+      id: 's7', title: 'Patient Ready for the Cath Lab', summary: 'Transfer, handover and your final performance.',
+      background: 'corridor', review: pending(), references: [],
+      timeline: [
+        { id: 's7-c0', type: 'camera', zoom: 1.2, x: 50, y: 55, duration: 0 },
+        { id: 's7-p1', type: 'prop', prop: 'gurney', x: 50, y: 0 },
+        { id: 's7-t1', type: 'title', heading: 'Transfer to the cath lab', sub: '07:30', ms: 2200 },
+        { id: 's7-c1', type: 'camera', zoom: 1.05, x: 50, y: 60, duration: 4 },
+        { id: 's7-w1', type: 'wait', ms: 1800 },
+        { id: 's7-l1', type: 'say', speaker: 'ahmed', text: 'So many lights on the ceiling. Doctor, will you be there?', emotion: 'worried' },
+        { id: 's7-l2', type: 'say', speaker: 'nurse', text: 'We are all here, Mr. Ahmed. Breathe slowly. Almost there.', emotion: 'happy' },
+        { id: 's7-p2', type: 'prop', prop: 'gurney', exit: true },
+        { id: 's7-b1', type: 'background', background: 'cathlab' },
+        { id: 's7-c2', type: 'camera', zoom: 1.25, x: 60, y: 40, duration: 0 },
+        { id: 's7-c3', type: 'camera', zoom: 1.02, x: 50, y: 50, duration: 3.2 },
+        { id: 's7-a1', type: 'actor', actor: 'tech', x: 28, emotion: 'neutral' },
+        { id: 's7-a2', type: 'actor', actor: 'mentor', x: 72, emotion: 'neutral', outfit: 'lead' },
+        { id: 's7-l3', type: 'say', speaker: 'tech', text: 'Welcome to the lab. Before he goes on the table: what do we need to know, doctor?', emotion: 'neutral', pose: 'open' },
+        {
+          id: 's7-q1', type: 'choice', domain: 'safety', topic: 'Handover to the cath lab', points: 8,
+          prompt: 'Give your handover to the cath lab team.',
+          hint: 'If they remembered only a few facts about him, which ones would keep him safe?',
+          options: [
+            { id: 'a', score: 0.25, text: 'Mr. Ahmed, 64, for coronary angiography. Everything is in the file.', feedback: 'The file is not a handover. The risks must be said aloud.', reaction: { speaker: 'tech', text: 'Anything I should worry about, or do I read forty pages first?', emotion: 'surprised' } },
+            { id: 'b', score: 0, critical: true, text: 'Stable angina, normal ECG today, echo is fine. No concerns.', feedback: 'You left out the contrast reaction, reduced kidney function and anticoagulant. This handover gives false reassurance.', reaction: { speaker: 'mentor', text: 'No concerns? You found three yourself yesterday.', emotion: 'stern', pose: 'point' } },
+            { id: 'c', score: 1, text: 'Mr. Ahmed, 64, elective angiography for stable angina, right radial planned. Three alerts: rash after contrast, eGFR 42 with a contrast-sparing plan, and apixaban with the last dose recorded. Previous ulcer bleed, diabetes, fasting. Consent complete.', feedback: 'Short, structured, and led by the risks that change what the team does.', reaction: { speaker: 'tech', text: 'Clear. Contrast plan is on the board, and the emergency drugs are ready.', emotion: 'happy' } },
+          ],
+        },
+        { id: 's7-c4', type: 'camera', zoom: 1.3, x: 68, y: 36, duration: 2.2 },
+        { id: 's7-l4', type: 'say', speaker: 'mentor', text: 'Yesterday you met a patient with a tidy file and three hidden dangers. Today he is on the table, and everyone in this room knows about them.', emotion: 'happy' },
+        { id: 's7-l5', type: 'say', speaker: 'mentor', text: 'That is what preparation means. Let us look at how you did.', emotion: 'neutral', pose: 'open' },
+        { id: 's7-t2', type: 'title', heading: 'Patient ready for the cath lab', sub: 'Episode complete', ms: 2600 },
+      ],
+    },
+  ],
+};
