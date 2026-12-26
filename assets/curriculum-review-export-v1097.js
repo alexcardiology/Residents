@@ -5,7 +5,7 @@
 // Layered on assets/app.js. The PDF option downloads a real PDF with a clickable
 // contents page (curriculum-pdf-v310.js) instead of app.js's print window.
 import { sb } from './supabase.js';
-import { buildCurriculumPdf, groupByYear } from './curriculum-pdf-v310.js?v=3.1.0';
+import { buildCurriculumPdf, groupByYear } from './curriculum-pdf-v310.js?v=3.1.1';
 
 const FORM_ID = 'curriculumExportForm';
 
@@ -69,13 +69,21 @@ async function loadCurriculum(ids, includeHidden) {
   }));
 }
 
-// A resident's own export carries their name, as the print version did.
-async function residentName() {
+// What the PDF adds per role: a resident's name and own-year minimums, or every year for Admin.
+async function pdfExtras(withAllMinimums) {
   const { data } = await sb.auth.getSession();
   const id = data?.session?.user?.id;
-  if (!id) return '';
-  const me = unwrap(await sb.from('profiles').select('role,display_name,username').eq('id', id).maybeSingle());
-  return me.role === 'resident' ? me.display_name || me.username || 'Resident' : '';
+  const me = id ? unwrap(await sb.from('profiles').select('role,display_name,username,residency_year').eq('id', id).maybeSingle()) : {};
+  if (me.role !== 'resident') return { minimums: withAllMinimums ? await loadMinimums() : [] };
+  const rows = unwrap(await sb.rpc('get_logbook_minimum_progress_v1096', { p_resident_id: null }));
+  const minimums = rows.map((r) => ({
+    year: Number(me.residency_year), name: r.intervention_name,
+    values: Object.fromEntries((r.targets || []).map((t) => [t.participation_mode, Number(t.minimum_required) || 0])),
+    notes: (r.targets || []).filter((t) => t.timing_note).map((t) => `${t.participation_label}: ${t.timing_note}`),
+  }));
+  // Trainees past the numbered years have no minimums.
+  const applies = minimums.some((m) => Object.values(m.values).some((n) => n > 0));
+  return { person: me.display_name || me.username || 'Resident', minimums: applies ? minimums : [] };
 }
 
 const MODES = [['attended', 'Attended'], ['assisted', 'Performed assisted'], ['solo_unguided', 'Performed unassisted'], ['supervised', 'Supervise']];
@@ -274,7 +282,7 @@ function enhanceForm(form) {
       <label class="cre-format"><input type="radio" name="cre_format" value="pdf" checked><span><b>PDF</b><small>Clickable contents page, read-only</small></span></label>
       <label class="cre-format"><input type="radio" name="cre_format" value="docx"><span><b>Word (.docx)</b><small>Editable, with a reviewer comments column</small></span></label>
       <label class="cre-format"><input type="radio" name="cre_format" value="xlsx"><span><b>Excel (.xlsx)</b><small>One row per item, with decision and comment columns</small></span></label>
-    </div>${owner ? '<div class="cre-options cre-word-excel"><label><input type="checkbox" name="cre_minimums" checked> Include yearly minimum requirements (Word and Excel)</label><label><input type="checkbox" name="cre_hidden"> Include hidden items and inactive chapters (marked as such)</label></div>' : ''}`;
+    </div>${owner ? '<div class="cre-options cre-word-excel"><label><input type="checkbox" name="cre_minimums" checked> Include yearly minimum requirements</label><label><input type="checkbox" name="cre_hidden"> Include hidden items and inactive chapters (Word and Excel, marked as such)</label></div>' : ''}`;
   (intro || form.querySelector('.curriculum-export-tools'))?.after(...box.childNodes);
   const submit = form.querySelector('.actions button:not([type="button"])');
   const label = () => { const f = form.querySelector('input[name="cre_format"]:checked')?.value; if (submit) submit.textContent = f === 'docx' ? 'Download Word file' : f === 'xlsx' ? 'Download Excel file' : 'Download PDF file'; };
@@ -336,14 +344,14 @@ window.addEventListener('submit', async (event) => {
   if (!ids.length) return alert('Choose at least one chapter.');
   const pdf = format === 'pdf';
   const includeHidden = !pdf && fd.get('cre_hidden') === 'on';
-  const withMinimums = !pdf && fd.get('cre_minimums') === 'on';
+  const withMinimums = fd.get('cre_minimums') === 'on';
   const submit = form.querySelector('.actions button:not([type="button"])');
   const before = submit?.textContent;
   if (submit) { submit.disabled = true; submit.textContent = 'Preparing…'; }
   try {
-    const [chapters, minimums] = await Promise.all([loadCurriculum(ids, includeHidden), withMinimums ? loadMinimums() : null]);
+    const [chapters, minimums] = await Promise.all([loadCurriculum(ids, includeHidden), withMinimums && !pdf ? loadMinimums() : null]);
     const stamp = today();
-    if (pdf) download(await buildCurriculumPdf(chapters, { person: await residentName() }), `curriculum-${stamp}.pdf`, 'application/pdf');
+    if (pdf) download(await buildCurriculumPdf(chapters, { ...(await pdfExtras(withMinimums)), modes: MODES }), `curriculum-${stamp}.pdf`, 'application/pdf');
     else if (format === 'docx') download(buildDocx(chapters, includeHidden, minimums), `curriculum-review-${stamp}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     else download(buildXlsx(chapters, includeHidden, minimums), `curriculum-review-${stamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     form.closest('dialog')?.close();

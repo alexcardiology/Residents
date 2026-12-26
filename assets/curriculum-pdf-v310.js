@@ -57,9 +57,18 @@ async function createDoc(allText) {
 }
 
 /* ---------- PDF ---------- */
-export async function buildCurriculumPdf(chapters, { person = '', generated = new Date() } = {}) {
-  const { doc, fontFor } = await createDoc(JSON.stringify(chapters) + person);
-  const groups = groupByYear(chapters);
+// `minimums`: [{ year, name, notes, values: { mode: number } }]; `modes`: [[mode, label]].
+export async function buildCurriculumPdf(chapters, { person = '', minimums = [], modes = [], generated = new Date() } = {}) {
+  const { doc, fontFor } = await createDoc(JSON.stringify([chapters, minimums]) + person);
+  const groups = groupByYear(chapters).map((g) => ({ ...g, count: plural(g.items.length, 'chapter') }));
+  // Minimums are their own entry on the contents page, with one page per year.
+  const minimumYears = [...new Set(minimums.map((m) => m.year))].sort((a, b) => a - b).map((year) => {
+    const rows = minimums.filter((m) => m.year === year);
+    const set = rows.filter((m) => modes.some(([k]) => m.values[k] > 0));
+    return { title: `Year ${year}`, set, none: rows.filter((m) => !set.includes(m)).map((m) => m.name) };
+  });
+  const minimumsGroup = minimumYears.length ? { label: 'Minimum requirements', items: minimumYears, count: plural(minimumYears.length, 'year') } : null;
+  if (minimumsGroup) groups.push(minimumsGroup);
   const text = (value, x, y, { size = 9, style = 'normal', color = COLOR.text, align = 'left' } = {}) => {
     doc.setFont(...fontFor(value, style)); doc.setFontSize(size); doc.setTextColor(...color);
     doc.text(value, x, y, { align });
@@ -98,10 +107,28 @@ export async function buildCurriculumPdf(chapters, { person = '', generated = ne
     text(label, PAGE.x, y + 4, { size: 11, style: 'bold', color: COLOR.ink });
     return y + 6.5;
   };
-  groups.forEach((group, g) => group.items.forEach((c) => {
-    doc.addPage();
-    const start = doc.getNumberOfPages();
-    firstPage.set(c, start);
+  const drawMinimums = (item) => {
+    let y = PAGE.top + 12;
+    text('MINIMUM REQUIREMENTS', PAGE.x, y, { size: 8, style: 'bold', color: COLOR.blue });
+    text(`${plural(item.set.length, 'intervention')} with a minimum`, PAGE.w - PAGE.x, y, { size: 9, style: 'bold', color: COLOR.muted, align: 'right' });
+    y += 7;
+    text(`${item.title} minimum requirements`, PAGE.x, y, { size: 17, style: 'bold', color: COLOR.ink });
+    y += 6;
+    for (const line of wrap('Minimum number of verified E-logbook cases to reach in this year before advancing. Each category is counted separately.', WIDTH, 9)) { text(line, PAGE.x, y, { color: COLOR.muted }); y += 4.2; }
+    y += 1;
+    if (item.set.length) {
+      y = table(['Intervention', ...modes.map(([, label]) => label)],
+        item.set.map((m) => [[m.name, ...m.notes].join('\n'), ...modes.map(([k]) => (m.values[k] ? String(m.values[k]) : '—'))]),
+        { 0: { cellWidth: 74, fontStyle: 'bold' }, ...Object.fromEntries(modes.map((_, n) => [n + 1, { cellWidth: (WIDTH - 74) / modes.length, halign: 'center' }])) }, y);
+    } else { text('No minimums are set for this year.', PAGE.x, y + 3, { color: COLOR.muted }); y += 4; }
+    if (item.none.length) {
+      const lines = wrap(`No minimum this year: ${item.none.join(', ')}.`, WIDTH, 8.5);
+      y += 6;
+      if (y + lines.length * 4 > PAGE.h - PAGE.bottom) { doc.addPage(); y = PAGE.top + 12; }
+      for (const line of lines) { text(line, PAGE.x, y, { size: 8.5, color: COLOR.muted }); y += 4; }
+    }
+  };
+  const drawChapter = (group, c) => {
     let y = PAGE.top + 12;
     text(group.label.toUpperCase(), PAGE.x, y, { size: 8, style: 'bold', color: COLOR.blue });
     text(`${c.knowledge.length} knowledge · ${plural(c.skills.length, 'skill')}`, PAGE.w - PAGE.x, y, { size: 9, style: 'bold', color: COLOR.muted, align: 'right' });
@@ -118,8 +145,14 @@ export async function buildCurriculumPdf(chapters, { person = '', generated = ne
       table(['No.', 'Skill', 'Description', 'Expected level'], c.skills.map((i, n) => [String(n + 1), i.title || '', i.description || '—', `Level ${i.expected_level || '—'}`]),
         { 0: { cellWidth: 12, halign: 'center' }, 1: { cellWidth: 78, fontStyle: 'bold' }, 3: { cellWidth: 24, halign: 'center' } }, y);
     } else text('No active skills.', PAGE.x, y + 3, { color: COLOR.muted });
+  };
+  groups.forEach((group, g) => group.items.forEach((c) => {
+    doc.addPage();
+    const start = doc.getNumberOfPages();
+    firstPage.set(c, start);
+    if (group === minimumsGroup) drawMinimums(c); else drawChapter(group, c);
 
-    // Every chapter page: a way back, and the chapter name on continuation pages.
+    // Every page: a way back, and the chapter name on continuation pages.
     for (let p = start; p <= doc.getNumberOfPages(); p++) {
       doc.setPage(p);
       const back = '‹ Fast access';
@@ -138,7 +171,7 @@ export async function buildCurriculumPdf(chapters, { person = '', generated = ne
     text(`Generated ${stamp}`, PAGE.w - PAGE.x, 27, { color: COLOR.muted, align: 'right' });
     doc.setDrawColor(...COLOR.teal); doc.setLineWidth(0.8); doc.line(PAGE.x, 30, PAGE.w - PAGE.x, 30);
     text('Fast access', PAGE.x, 41, { size: 14, style: 'bold', color: COLOR.ink });
-    text(groups.length === 1 ? 'Click a chapter to go to its page.' : 'Click a year to open its chapters, then click a chapter to go to its page.', PAGE.x, 46.5, { color: COLOR.muted });
+    text(groups.length === 1 ? 'Click a chapter to go to its page.' : `Click a year${minimumsGroup ? ' or the minimum requirements' : ''} to open the list, then click a line to go to its page.`, PAGE.x, 46.5, { color: COLOR.muted });
 
     let y = 51;
     const most = Math.max(...groups.map((x) => x.items.length));
@@ -157,7 +190,7 @@ export async function buildCurriculumPdf(chapters, { person = '', generated = ne
       else doc.triangle(PAGE.x + 4.6, mid - 1.7, PAGE.x + 4.6, mid + 1.7, PAGE.x + 7.1, mid, 'F');
       const fs = size(yearRow, 12);
       text(group.label, PAGE.x + 11, mid + fs * 0.12, { size: fs, style: 'bold', color: ink });
-      text(plural(group.items.length, 'chapter'), PAGE.w - PAGE.x - 4, mid + fs * 0.1, { size: Math.min(9, fs), color: ink, align: 'right' });
+      text(group.count, PAGE.w - PAGE.x - 4, mid + fs * 0.1, { size: Math.min(9, fs), color: ink, align: 'right' });
       // Clicking the open year closes it again.
       if (groups.length > 1) doc.link(PAGE.x, y, WIDTH, h, { pageNumber: isOpen ? FAST_ACCESS_PAGE : pageOfOpenYear(g) });
       y += yearRow;
