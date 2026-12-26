@@ -2,8 +2,10 @@
 // Adds editable Word (.docx) and Excel (.xlsx) formats to the existing
 // "Export curriculum" dialog so the curriculum can be sent to outside
 // reviewers, who can edit it and write comments next to every item.
-// Layered on assets/app.js; the original PDF export is left untouched.
+// Layered on assets/app.js. The PDF option downloads a real PDF with a clickable
+// contents page (curriculum-pdf-v310.js) instead of app.js's print window.
 import { sb } from './supabase.js';
+import { buildCurriculumPdf, groupByYear } from './curriculum-pdf-v310.js?v=3.1.0';
 
 const FORM_ID = 'curriculumExportForm';
 
@@ -65,6 +67,15 @@ async function loadCurriculum(ids, includeHidden) {
     knowledge: knowledge.filter((i) => Number(i.chapter_id) === Number(c.id)),
     skills: skills.filter((i) => Number(i.chapter_id) === Number(c.id)),
   }));
+}
+
+// A resident's own export carries their name, as the print version did.
+async function residentName() {
+  const { data } = await sb.auth.getSession();
+  const id = data?.session?.user?.id;
+  if (!id) return '';
+  const me = unwrap(await sb.from('profiles').select('role,display_name,username').eq('id', id).maybeSingle());
+  return me.role === 'resident' ? me.display_name || me.username || 'Resident' : '';
 }
 
 const MODES = [['attended', 'Attended'], ['assisted', 'Performed assisted'], ['solo_unguided', 'Performed unassisted'], ['supervised', 'Supervise']];
@@ -146,9 +157,22 @@ export function buildXlsx(chapters, includeHidden, minimums = null) {
 }
 
 /* ---------- Word (.docx) ---------- */
-const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" mc:Ignorable="w15"';
 const run = (text, { b = false, color = '', size = 0, i = false } = {}) => `<w:r><w:rPr>${b ? '<w:b/>' : ''}${i ? '<w:i/>' : ''}${color ? `<w:color w:val="${color}"/>` : ''}${size ? `<w:sz w:val="${size}"/>` : ''}</w:rPr><w:t xml:space="preserve">${xml(text)}</w:t></w:r>`;
 const para = (content, { style = '', after = 80, keep = false } = {}) => `<w:p><w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${keep ? '<w:keepNext/>' : ''}<w:spacing w:after="${after}"/></w:pPr>${content}</w:p>`;
+const anchor = (c) => `chapter_${c.id}`;
+const bookmark = (name, id, content) => `<w:bookmarkStart w:id="${id}" w:name="${name}"/>${content}<w:bookmarkEnd w:id="${id}"/>`;
+const link = (name, content) => `<w:hyperlink w:anchor="${name}" w:history="1">${content}</w:hyperlink>`;
+const pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+// First page: years are headings that Word shows folded; opening one lists its chapters as links.
+function fastAccess(chapters, minimums) {
+  const foldedYear = (label, n) => `<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:keepNext/><w:spacing w:before="120" w:after="80"/><w15:collapsed/></w:pPr>${run(label, { b: true, size: 26, color: '0D2D50' })}${run(`   ${n} chapter${n === 1 ? '' : 's'}`, { size: 18, color: '64748B' })}</w:p>`;
+  return bookmark('fast_access', 1, para(run('Fast access', { b: true, size: 28, color: '081C35' }), { after: 40 }))
+    + para(run('Click the arrow beside a year to open its chapters, then Ctrl+click a chapter to go to its page.', { size: 18, color: '64748B' }), { after: 120 })
+    + groupByYear(chapters).map((g) => foldedYear(g.label, g.items.length)
+      + g.items.map((c, n) => para(run(`      ${n + 1}.  `, { size: 22, color: '64748B' }) + link(anchor(c), run(c.title, { size: 22, color: '1670D2' })), { after: 60 })).join('')).join('')
+    + (minimums ? `<w:p><w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="120" w:after="80"/></w:pPr>${link('yearly_minimums', run('Yearly minimum requirements', { b: true, size: 26, color: '1670D2' }))}</w:p>` : '');
+}
 function table(head, rows, widths) {
   const cell = (content, w, headCell) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${headCell ? '<w:shd w:val="clear" w:color="auto" w:fill="0D4963"/>' : ''}</w:tcPr>${String(content ?? '').split('\n').map((line) => para(run(line, headCell ? { b: true, color: 'FFFFFF', size: 18 } : { size: 18 }), { after: 0 })).join('')}</w:tc>`;
   const border = '<w:top w:val="single" w:sz="4" w:color="B8C5D2"/><w:left w:val="single" w:sz="4" w:color="B8C5D2"/><w:bottom w:val="single" w:sz="4" w:color="B8C5D2"/><w:right w:val="single" w:sz="4" w:color="B8C5D2"/><w:insideH w:val="single" w:sz="4" w:color="B8C5D2"/><w:insideV w:val="single" w:sz="4" w:color="B8C5D2"/>';
@@ -158,15 +182,18 @@ export function buildDocx(chapters, includeHidden, minimums = null) {
   const status = (i) => (includeHidden && !i.is_active ? ' [hidden]' : '');
   let body = para(run('Cardiology Training Curriculum', { b: true, size: 40, color: '081C35' }), { after: 60 })
     + para(run(`Draft for external review · exported ${today()} · ${[chapters.length ? `${chapters.length} chapters` : '', minimums ? 'yearly minimum requirements' : ''].filter(Boolean).join(' · ')}`, { color: '64748B', size: 20 }), { after: 200 })
-    + para(run('How to review', { b: true, size: 24, color: '0D2D50' }), { after: 60 })
+    + (chapters.length ? fastAccess(chapters, minimums) + pageBreak : '')
+    + para(run('How to review', { b: true, size: 24, color: '0D2D50' }), { style: 'Heading1', after: 60 })
     + [...(chapters.length ? INSTRUCTIONS : []), ...(minimums ? MIN_INSTRUCTIONS : [])].map((t) => para(run('• ' + t, { size: 20 }), { after: 40 })).join('')
-    + para(run('You can also turn on Track Changes (Review → Track Changes) and edit the text directly.', { size: 20, i: true }), { after: 240 });
+    + para(run('You can also turn on Track Changes (Review → Track Changes) and edit the text directly.', { size: 20, i: true }), { after: 240 })
+    + (chapters.length ? pageBreak : '');
   // Landscape A4 usable width ≈ 15398 dxa (16838 − 2 × 720 margins).
   const kW = [900, 6000, 3998, 4500];
   const sW = [900, 5200, 3198, 1300, 4800];
   chapters.forEach((c, idx) => {
+    body += para(link('fast_access', run('‹ Fast access', { b: true, size: 18, color: '1670D2' })), { after: 100, keep: true });
     body += para(run(`${years(c)}${includeHidden && !c.is_active ? ' · inactive chapter' : ''}`, { b: true, size: 16, color: '1670D2' }), { after: 20, keep: true });
-    body += para(run(c.title, { b: true, size: 30, color: '081C35' }), { style: 'Heading1', after: 60, keep: true });
+    body += para(bookmark(anchor(c), idx + 10, run(c.title, { b: true, size: 30, color: '081C35' })), { style: 'Heading1', after: 60, keep: true });
     if (c.description) body += para(run(c.description, { size: 20, color: '475569' }), { after: 80 });
     body += para(run(`Chapter reviewer comments: `, { b: true, size: 20 }), { after: 160 });
     body += para(run(`Knowledge points (${c.knowledge.length})`, { b: true, size: 22, color: '0D2D50' }), { style: 'Heading2', after: 60, keep: true });
@@ -178,11 +205,11 @@ export function buildDocx(chapters, includeHidden, minimums = null) {
     body += c.skills.length
       ? table(['Ref', 'Skill', 'Description', 'Expected level', 'Reviewer comments / suggested change'], c.skills.map((i) => [`S${i.id}`, i.title + status(i), i.description || '', i.expected_level ? `Level ${i.expected_level}` : '', '']), sW)
       : para(run('No skills.', { i: true, size: 20 }));
-    if (idx < chapters.length - 1) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    if (idx < chapters.length - 1) body += pageBreak;
   });
   if (minimums) {
-    if (chapters.length) body += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
-    body += para(run('Yearly minimum requirements', { b: true, size: 30, color: '081C35' }), { style: 'Heading1', after: 60, keep: true });
+    if (chapters.length) body += pageBreak;
+    body += para(bookmark('yearly_minimums', 2, run('Yearly minimum requirements', { b: true, size: 30, color: '081C35' })), { style: 'Heading1', after: 60, keep: true });
     body += para(run('Minimum number of verified E-logbook cases a resident must reach in each year before advancing. The four categories are counted separately.', { size: 20, color: '475569' }), { after: 120 });
     const mW = [3400, 1500, 1700, 1800, 1500, 5498];
     [...new Set(minimums.map((m) => m.year))].forEach((year) => {
@@ -244,14 +271,15 @@ function enhanceForm(form) {
   if (intro) intro.textContent = 'Choose a format, then pick all chapters or only the ones you need. Word and Excel files are editable, so they can be sent for external review.';
   const box = document.createElement('div');
   box.innerHTML = `<div class="cre-formats" role="radiogroup" aria-label="Export format">
-      <label class="cre-format"><input type="radio" name="cre_format" value="pdf" checked><span><b>PDF</b><small>Print-ready, read-only</small></span></label>
+      <label class="cre-format"><input type="radio" name="cre_format" value="pdf" checked><span><b>PDF</b><small>Clickable contents page, read-only</small></span></label>
       <label class="cre-format"><input type="radio" name="cre_format" value="docx"><span><b>Word (.docx)</b><small>Editable, with a reviewer comments column</small></span></label>
       <label class="cre-format"><input type="radio" name="cre_format" value="xlsx"><span><b>Excel (.xlsx)</b><small>One row per item, with decision and comment columns</small></span></label>
     </div>${owner ? '<div class="cre-options cre-word-excel"><label><input type="checkbox" name="cre_minimums" checked> Include yearly minimum requirements (Word and Excel)</label><label><input type="checkbox" name="cre_hidden"> Include hidden items and inactive chapters (marked as such)</label></div>' : ''}`;
   (intro || form.querySelector('.curriculum-export-tools'))?.after(...box.childNodes);
   const submit = form.querySelector('.actions button:not([type="button"])');
-  const label = () => { const f = form.querySelector('input[name="cre_format"]:checked')?.value; if (submit) submit.textContent = f === 'docx' ? 'Download Word file' : f === 'xlsx' ? 'Download Excel file' : 'Export selected chapters'; };
+  const label = () => { const f = form.querySelector('input[name="cre_format"]:checked')?.value; if (submit) submit.textContent = f === 'docx' ? 'Download Word file' : f === 'xlsx' ? 'Download Excel file' : 'Download PDF file'; };
   form.addEventListener('change', (e) => { if (e.target.name === 'cre_format') label(); });
+  label();
 }
 
 // Admin "Minimum requirements" page: export all years as Word or Excel.
@@ -301,20 +329,22 @@ window.addEventListener('submit', async (event) => {
   if (form?.id !== FORM_ID) return;
   const fd = new FormData(form);
   const format = fd.get('cre_format');
-  if (format !== 'docx' && format !== 'xlsx') return; // PDF: let app.js handle it.
+  if (!format) return;
   event.preventDefault();
   event.stopImmediatePropagation();
   const ids = fd.getAll('chapter_ids').map(Number).filter(Boolean);
   if (!ids.length) return alert('Choose at least one chapter.');
-  const includeHidden = fd.get('cre_hidden') === 'on';
-  const withMinimums = fd.get('cre_minimums') === 'on';
+  const pdf = format === 'pdf';
+  const includeHidden = !pdf && fd.get('cre_hidden') === 'on';
+  const withMinimums = !pdf && fd.get('cre_minimums') === 'on';
   const submit = form.querySelector('.actions button:not([type="button"])');
   const before = submit?.textContent;
   if (submit) { submit.disabled = true; submit.textContent = 'Preparing…'; }
   try {
     const [chapters, minimums] = await Promise.all([loadCurriculum(ids, includeHidden), withMinimums ? loadMinimums() : null]);
     const stamp = today();
-    if (format === 'docx') download(buildDocx(chapters, includeHidden, minimums), `curriculum-review-${stamp}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    if (pdf) download(await buildCurriculumPdf(chapters, { person: await residentName() }), `curriculum-${stamp}.pdf`, 'application/pdf');
+    else if (format === 'docx') download(buildDocx(chapters, includeHidden, minimums), `curriculum-review-${stamp}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
     else download(buildXlsx(chapters, includeHidden, minimums), `curriculum-review-${stamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     form.closest('dialog')?.close();
   } catch (error) {
