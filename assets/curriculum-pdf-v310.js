@@ -84,11 +84,10 @@ export async function buildCurriculumPdf(chapters, { person = '', generated = ne
       headStyles: { fillColor: COLOR.teal, textColor: 255, fontStyle: 'bold', fontSize: 7.5, halign: 'center' },
       didParseCell: ({ cell, section }) => { if (section === 'body') [cell.styles.font, cell.styles.fontStyle] = fontFor(cell.raw, cell.styles.fontStyle); },
       // jsPDF joins Arabic letters only when it gets one line at a time, so draw those cells here.
-      willDrawCell: ({ cell }) => {
-        if (cell.styles.font !== 'Wide') return;
+      willDrawCell: ({ cell }) => { if (cell.styles.font === 'Wide') { cell.wideLines = cell.text; cell.text = []; } },
+      didDrawCell: ({ cell }) => {
         const lineHeight = cell.styles.fontSize * 0.3528 * 1.15;
-        cell.text.forEach((line, n) => text(line, cell.x + 1.8, cell.y + 1.8 + lineHeight * (n + 0.8), { size: cell.styles.fontSize }));
-        cell.text = [];
+        cell.wideLines?.forEach((line, n) => text(line, cell.x + 1.8, cell.y + 1.8 + lineHeight * (n + 0.8), { size: cell.styles.fontSize }));
       },
     });
     return doc.lastAutoTable.finalY;
